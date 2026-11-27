@@ -58,9 +58,7 @@ Die Programme müssen für den Webserver-Benutzer lesbar und ausführbar sein, d
 
 Eigene Vorlagen werden unter **Einstellungen → Rechnungserzeugung → eigene Vorlagen** ausgewählt (Standard im aktuellen Code: aus). Ohne gespeicherten Satz führt **installieren** zum Upload-Bereich unter **Komponenten**. Bei gespeichertem Satz öffnet **Komponenten → eigene Vorlagen → ersetzen** die Dateiauswahl. Dort stehen auch die gespeicherten Dateinamen und Upload-Daten. Dateien auswählen und **neue Vorlagen prüfen** wählen.
 
-Nach einem erfolgreichen Upload steht bei **eigene Vorlagen** „installiert“; eine zuvor aktive Vorlagenoption bleibt aktiv (Schalter blau und rechts, Aktion **deaktivieren**). Der Upload schaltet sie nicht aus.
-
-**Einschränkung bei zuvor ausgeschalteter Vorlagenoption:** Der aktuelle Servercode verlangt bereits vor dem Upload `custom_templates = yes`. Andernfalls antwortet er mit „Eigene Vorlagen sind deaktiviert“. Der Button **installieren** öffnet das Formular, setzt diese Option aber nicht selbst. Bei vorhandenem Satz lässt sie sich über den Schalter aktivieren. Ohne gespeicherten Satz und bei ausgeschalteter Option fehlt dieser Schritt in der aktuellen Oberfläche. Diese Einschränkung betrifft den Ausgangszustand vor dem Upload, nicht die Aktivierung nach einer erfolgreichen Installation.
+Nach einem erfolgreichen Upload und erfolgreicher Prüfung steht bei **eigene Vorlagen** „installiert“ und der Satz wird aktiviert (Schalter blau und rechts, Aktion **deaktivieren**). Die Installation funktioniert auch bei zuvor ausgeschalteter Vorlagenoption. Ein fehlgeschlagener Upload aktiviert die Option nicht; die Fehlermeldung erscheint im Vorlagenbereich.
 
 #### Struktur und Übernahme
 

@@ -77,7 +77,6 @@ class PdfAdminController extends Controller {
 
     #[Route(Route::TYPE_FRONTPAGE, verb: 'POST', url: '/admin/pdf/templates')]
     public function upload(): JSONResponse {
-        if (!$this->templates->usesCustomTemplates()) return new JSONResponse(['success' => false, 'error' => 'Eigene Vorlagen sind deaktiviert.'], 400);
         try {
             $pdfActive = $this->dependencies->status()['pdf_enabled'];
             // Bei überschrittenem post_max_size verwirft PHP den gesamten Multipart-Body.
@@ -101,6 +100,8 @@ class PdfAdminController extends Controller {
             }
             if (!$files) return new JSONResponse(['success' => false, 'error' => 'Bitte mindestens eine neue Vorlage auswählen.'], 400);
             $this->templates->upload($files, $filenames);
+            // Installation must also work before the activation switch is available.
+            $this->templates->setCustomTemplates(true);
             return $this->status();
         } catch (\Throwable $e) {
             $this->templates->disable($e->getMessage());

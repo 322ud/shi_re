@@ -272,6 +272,21 @@ const path = require('node:path');
         await page.locator('#myx-install-templates').click();
         assert.equal(await page.locator('#myx-pdf-upload').isVisible(), true);
         assert.equal(await page.locator('[data-check=templates]').isVisible(), true);
+        await page.evaluate(() => {
+            window.fetch = async () => ({ok: false, json: async () => ({success: false, error: 'Ungültige Vorlage.'})});
+        });
+        await page.locator('#myx-pdf-upload').click();
+        await page.waitForFunction(() => !document.getElementById('myx-pdf-upload').disabled);
+        assert.equal(await page.locator('#myx-pdf-status').textContent(), 'Ungültige Vorlage.');
+        assert.equal(await page.locator('#myx-custom-templates').isChecked(), false);
+        await page.evaluate(() => {
+            window.fetch = async () => ({ok: true, json: async () => ({success: true,
+                status: {checks: {templates: {ok: true, version: 'new', files: {}}}}})});
+        });
+        await page.locator('#myx-pdf-upload').click();
+        await page.waitForFunction(() => !document.getElementById('myx-pdf-upload').disabled);
+        assert.equal(await page.locator('#myx-custom-templates').isChecked(), true);
+        assert.equal(await page.locator('#myx-pdf-status').textContent(), 'Vorlagen erfolgreich geprüft und aktiviert.');
         await page.locator('#myx-replace-templates summary').click();
         await page.locator('#myx-template-panel').waitFor({state: 'hidden'});
         assert.equal(await page.locator('#myx-template-panel').isVisible(), false);

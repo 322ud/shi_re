@@ -230,9 +230,11 @@
                     throw new Error(data.error || 'Upload fehlgeschlagen.');
                 }
                 this.reset();
+                document.getElementById('myx-custom-templates').checked = true;
                 showPdfStatus(data.status);
+                pdfOutput.textContent = 'Vorlagen erfolgreich geprüft und aktiviert.';
             } catch (error) {
-                output.textContent = error.message;
+                pdfOutput.textContent = error.message;
             } finally { button.disabled = false; }
         });
     }
