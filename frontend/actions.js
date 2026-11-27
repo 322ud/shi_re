@@ -31,11 +31,12 @@ window.ShiRE.mountReviewActions = function (element, valid, choose, report, opti
     return {setBusy: value => { vm.busy = value }, destroy: () => { vm.$destroy(); vm.$el.remove() }}
 }
 
-window.ShiRE.mountFinishedActions = function (element, start, close) {
+window.ShiRE.mountFinishedActions = function (element, start, close, save, saveLabel = 'PDF speichern') {
     return new Vue({
         render(h) {
             return h('div', {class: 'myx-review-actions'}, [
-                h(NcButton, {on: {click: start}}, ['erstelle neue Rechnung']),
+                save ? h(NcButton, {on: {click: save}}, [saveLabel]) : null,
+                h(NcButton, {on: {click: start}}, ['weitere Rechnung']),
                 h(NcButton, {on: {click: close}}, ['ShiRE schließen']),
             ])
         },

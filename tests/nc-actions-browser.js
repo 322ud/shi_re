@@ -66,10 +66,23 @@ const path = require('node:path');
             const mount = document.createElement('div'); document.body.appendChild(mount);
             window.ShiRE.mountFinishedActions(mount, () => window.choices.push('new'), () => window.choices.push('close'));
         });
-        assert.deepEqual(await page.locator('button').allTextContents(), ['erstelle neue Rechnung', 'ShiRE schließen']);
-        await page.getByRole('button', {name: 'erstelle neue Rechnung', exact: true}).click();
+        assert.deepEqual(await page.locator('button').allTextContents(), ['weitere Rechnung', 'ShiRE schließen']);
+        await page.getByRole('button', {name: 'weitere Rechnung', exact: true}).click();
         await page.getByRole('button', {name: 'ShiRE schließen', exact: true}).click();
         assert.deepEqual(await page.evaluate(() => window.choices.slice(-2)), ['new', 'close']);
+        for (const label of ['PDF speichern', 'XML speichern']) {
+            await page.evaluate(label => {
+                document.body.replaceChildren();
+                const mount = document.createElement('div'); document.body.appendChild(mount);
+                window.ShiRE.mountFinishedActions(mount, () => {}, () => {},
+                    () => window.choices.push(label), label);
+            }, label);
+            assert.deepEqual(await page.locator('button').allTextContents(), [label, 'weitere Rechnung', 'ShiRE schließen']);
+            const before = await page.evaluate(() => window.choices.length);
+            await page.getByRole('button', {name: label, exact: true}).click();
+            assert.equal(await page.evaluate(() => window.choices.length), before + 1);
+            assert.equal(await page.evaluate(() => window.choices.at(-1)), label);
+        }
         assert.deepEqual(errors, []);
         console.log('Real Chromium NcActions test passed: menus, actions, disabled state and invalid XML.');
     } finally { await browser.close(); }

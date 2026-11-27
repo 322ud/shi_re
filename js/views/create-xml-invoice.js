@@ -87,8 +87,13 @@
                     await NS.showAcceptedPdf(result.filename, data.xmlHash);
                 } else {
                     NS.state.validationToken = null;
-                    if (accepted) await NS.downloadSavedInvoice(result.filename);
-                    if (choice === 'accept-stay') NS.showFinishedInvoice();
+                    if (choice === 'accept-stay') NS.showFinishedInvoice(async () => {
+                        try {
+                            await NS.downloadSavedInvoice(result.filename);
+                        } catch (error) {
+                            NS.log(error.message);
+                        }
+                    }, 'XML speichern');
                     else if (choice.endsWith('-new')) await NS.startInvoice();
                     else NS.closeApp();
                 }
@@ -134,12 +139,12 @@
         window.location.assign(OC.generateUrl('/'));
     };
 
-    NS.showFinishedInvoice = function () {
+    NS.showFinishedInvoice = function (save, saveLabel = 'PDF speichern') {
         const input = NS.inputArea();
         NS.clear(input);
         const host = NS.make('div');
         input.appendChild(host);
-        NS.finishedActions = NS.mountFinishedActions(host, NS.startInvoice, NS.closeApp);
+        NS.finishedActions = NS.mountFinishedActions(host, NS.startInvoice, NS.closeApp, save, saveLabel);
     };
 
     NS.showAcceptedPdf = async function (filename, xmlHash) {
@@ -180,7 +185,7 @@
                 NS.log('PDF-Rechnung erstellt');
                 NS.log('PDF-Rechnung archiviert');
             }
-            {
+            const savePdf = () => {
                 // Keep the download alive when the preview is released by navigation.
                 const downloadUrl = URL.createObjectURL(pdfBlob);
                 const link = NS.make('a', {href: downloadUrl, download: filename.replace(/\.xml$/, '.pdf')});
@@ -189,8 +194,8 @@
                 link.remove();
                 window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
                 NS.log('PDF-Download gestartet.');
-            }
-            NS.showFinishedInvoice();
+            };
+            NS.showFinishedInvoice(savePdf);
             const preview = NS.make('iframe', {src: NS.state.pdfDownloadUrl, title: 'PDF-Rechnung', class: 'myx-validation-frame'});
             const loading = NS.make('p', {role: 'status'}, progressLabel('PDF-Rechnung wird zur Anzeige geladen …'));
             input.appendChild(loading);
