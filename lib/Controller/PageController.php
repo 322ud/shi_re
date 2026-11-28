@@ -6,6 +6,7 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\Route;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
 use OCP\Util;
@@ -51,10 +52,15 @@ class PageController extends Controller {
         Util::addScript('shi_re', 'views/create-xml-invoice');
         Util::addScript('shi_re', 'main');
 
-        return new TemplateResponse('shi_re', 'index', [
+        $response = new TemplateResponse('shi_re', 'index', [
             'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
             'messageArea' => $this->config->getAppValue('shi_re', 'message_area', 'yes') === 'yes',
         ]);
+        // Die PDF-Vorschau lädt das empfangene PDF als Blob in einem iframe.
+        $csp = new ContentSecurityPolicy();
+        $csp->addAllowedFrameDomain('blob:');
+        $response->setContentSecurityPolicy($csp);
+        return $response;
     }
     #[NoAdminRequired]
     #[NoCSRFRequired]
