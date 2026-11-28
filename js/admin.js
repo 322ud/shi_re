@@ -135,6 +135,7 @@
             validatorStatus = status;
             showCheck('validator', {version: status.installed});
             if (typeof status.validation_enabled === 'boolean') document.getElementById('myx-validation-enabled').checked = status.validation_enabled;
+            if (typeof status.hide_navigation === 'boolean') document.getElementById('myx-hide-validator').checked = !status.hide_navigation;
             if (typeof status.auto_update === 'boolean') document.getElementById('myx-auto-update').checked = status.auto_update;
             setInstalled('myx-validation-enabled', Boolean(status.installed));
             refreshSettings();

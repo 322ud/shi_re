@@ -240,6 +240,16 @@ namespace {
     $apps->enabled = true;
     $dependency->save(['hide_navigation' => true]);
     check($config->values['inv_validator']['hide_navigation'] === 'yes', 'Visibility stored in dependency app');
+    $dependency->save(['validation_enabled' => false]);
+    check($config->values['inv_validator']['hide_navigation'] === 'no', 'Inactive validation exposes standalone validator');
+    check($dependency->settings()['hide_navigation'] === false, 'Status reports effective navigation visibility');
+    $dependency->save(['validation_enabled' => true]);
+    check($config->values['inv_validator']['hide_navigation'] === 'yes', 'Reactivation restores hidden navigation preference');
+    $dependency->save(['hide_navigation' => false]);
+    $dependency->save(['validation_enabled' => false]);
+    $dependency->save(['validation_enabled' => true]);
+    check($config->values['inv_validator']['hide_navigation'] === 'no', 'Reactivation preserves visible navigation preference');
+
 
     \OCP\AppFramework\App::$container = new class {
         public function get(string $name): object {

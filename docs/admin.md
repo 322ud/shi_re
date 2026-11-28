@@ -197,7 +197,7 @@ Unter **Einstellungen → Nutzeroberfläche**:
 
 | Einstellung | Wirkung und Sichtbarkeit | Standard |
 | --- | --- | --- |
-| INValidator | Blendet den Navigationseintrag der Validator-App ein oder aus. Die Zeile erscheint nur bei installiertem, aktiviertem INValidator und eingeschalteter XML-Validierung. | ausgeblendet |
+| INValidator | Blendet den Navigationseintrag der Validator-App ein oder aus. Die Zeile erscheint nur bei installiertem, aktiviertem INValidator und eingeschalteter XML-Validierung. Bei ausgeschalteter XML-Validierung wird der Navigationseintrag automatisch eingeblendet; beim Einschalten gilt wieder die zuvor gewählte Sichtbarkeit. Die Nextcloud-App muss für die Nutzung aktiviert sein. | ausgeblendet |
 | Meldungsbereich | Blendet den grauen Meldungsbereich ein oder aus. Ohne ihn füllt der weiße Bereich die gesamte nutzbare Fläche. | eingeblendet |
 | Button „Entwurf löschen“ | Zeigt bei einem Entwurfskonflikt die Möglichkeit, den blockierenden Entwurf nach Bestätigung zu löschen. Dabei gehen dessen Daten verloren. Bei mehreren gleichzeitig arbeitenden Nutzern ausgeschaltet lassen. | ausgeblendet |
 

@@ -23,10 +23,7 @@ class KositDependencyService {
         $result = [];
         $result['validation_enabled'] = $this->config->getAppValue('shi_re', 'validation_enabled', 'yes') === 'yes';
         $result['auto_update'] = $this->config->getAppValue('shi_re', 'auto_update_validator', 'no') === 'yes';
-        if ($this->config->getAppValue('inv_validator', 'hide_navigation', '') === '') {
-            $this->config->setAppValue('inv_validator', 'hide_navigation', 'yes');
-        }
-        $result['hide_navigation'] = $this->config->getAppValue('inv_validator', 'hide_navigation', 'yes') === 'yes';
+        $result['hide_navigation'] = $this->syncNavigation();
         $result['installed'] = $this->apps->getAppInstalledVersions()['inv_validator'] ?? null;
         $result['enabled'] = $this->apps->isEnabledForAnyone('inv_validator');
         $result['navigation_supported'] = false;
@@ -37,16 +34,34 @@ class KositDependencyService {
         return $result;
     }
 
+    /** Keep the administrator's preference while inactive validation exposes the standalone app. */
+    private function syncNavigation(): bool {
+        $preference = $this->config->getAppValue('shi_re', 'hide_validator_navigation', '');
+        if ($preference === '') {
+            $preference = $this->config->getAppValue('inv_validator', 'hide_navigation', 'yes');
+            $this->config->setAppValue('shi_re', 'hide_validator_navigation', $preference);
+        }
+        $hide = $this->config->getAppValue('shi_re', 'validation_enabled', 'yes') === 'yes'
+            && $preference === 'yes';
+        $effective = $hide ? 'yes' : 'no';
+        if ($this->config->getAppValue('inv_validator', 'hide_navigation', '') !== $effective) {
+            $this->config->setAppValue('inv_validator', 'hide_navigation', $effective);
+        }
+        return $hide;
+    }
+
     public function save(array $data): void {
         foreach ($data as $key => $value) {
             if (!in_array($key, ['hide_navigation', 'auto_update', 'validation_enabled'], true) || !is_bool($value)) {
                 throw new \InvalidArgumentException('Ungültige Einstellung.');
             }
         }
+        $this->syncNavigation();
         foreach ($data as $key => $value) {
-            $this->config->setAppValue($key === 'hide_navigation' ? 'inv_validator' : 'shi_re',
-                $key === 'auto_update' ? 'auto_update_validator' : $key, $value ? 'yes' : 'no');
+            $this->config->setAppValue('shi_re',
+                $key === 'auto_update' ? 'auto_update_validator' : ($key === 'hide_navigation' ? 'hide_validator_navigation' : $key), $value ? 'yes' : 'no');
         }
+        $this->syncNavigation();
     }
 
     public function latest(): array {
