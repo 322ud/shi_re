@@ -8,7 +8,7 @@ Die Seite gliedert sich in **Einstellungen** mit den Gruppen **Rechnungserzeugun
 
 ShiRE benötigt Nextcloud **34–35** sowie PHP mit **DOM und mbstring**. Für PDF-Erzeugung und die Prüfung von ODT-Vorlagen wird zusätzlich **ZIP** benötigt. Bei inaktiver PDF-Erzeugung werden eigene XML-Vorlagen ohne ODT-/TSV-Prüfung geprüft. Für die übrige Serverumgebung gelten die [Systemvoraussetzungen von Nextcloud](https://docs.nextcloud.com/server/stable/admin_manual/installation/system_requirements.html).
 
-Unter **Komponenten** stehen die installierten Versionen beziehungsweise „nicht installiert“. **Systemprüfung wiederholen** aktualisiert die Komponentenanzeigen und die davon abhängigen Einstellungszeilen. Programmpfade werden in `config.php` hinterlegt, siehe unten.
+Unter **Komponenten** stehen die installierten Versionen beziehungsweise „nicht installiert“. **Systemprüfung wiederholen** aktualisiert die Komponentenanzeigen und die davon abhängigen Einstellungszeilen. Standard-Suchverzeichnisse sind `/opt/mustang` und `/opt/verapdf`; abweichende Pfade können in der Nextcloud-Systemkonfiguration hinterlegt werden, siehe unten.
 
 | Anzeige | Voraussetzung und Bedeutung |
 | --- | --- |
@@ -33,24 +33,32 @@ Fehlende optionale Werkzeuge verhindern weder die XML-Erzeugung noch den reinen 
 
 Dieser Installationsweg setzt eine veröffentlichte, kompatible Store-Version voraus. Wird ShiRE nicht angeboten, ist die Store-Verfügbarkeit beziehungsweise Versionskompatibilität zu prüfen. Siehe [Nextcloud: Apps verwalten](https://docs.nextcloud.com/server/stable/admin_manual/apps_management.html).
 
-### Programmpfade in config.php
+### Programmpfade und automatische Versionsauswahl
 
-Für reine XML-Erzeugung sind keine ShiRE-Programmpfade erforderlich. Je nach gewünschter PDF-Funktion folgende Einträge in das vorhandene `$CONFIG`-Array von Nextclouds `config/config.php` aufnehmen; alle Pfade sind absolute **Serverpfade**:
+ShiRE sucht standardmäßig unter `/opt/mustang` nach `Mustang-CLI*.jar` und unter `/opt/verapdf` nach dem Startprogramm `verapdf`. Durchsucht werden jeweils das Verzeichnis selbst und seine unmittelbaren Unterverzeichnisse, beispielsweise `/opt/mustang/Mustang-CLI-2.26.0.jar` und `/opt/verapdf/1.30.4/verapdf`. Für diese Anordnung sind keine Konfigurationseinträge erforderlich. Für reine XML-Erzeugung werden diese Programme nicht benötigt.
+
+Abweichende absolute **Serverpfade** lassen sich über `shi_re_mustang` und `shi_re_verapdf` festlegen. Nextcloud lädt sie aus seinem `$CONFIG`-Array, sowohl aus `config/config.php` als auch aus zusätzlichen `*.config.php`. Beispiel für **Nextclouds** `config/shi_re.config.php` (nicht im ShiRE-Appverzeichnis):
 
 ```php
-// PDF-Export: nur bei Abweichung vom Standardpfad erforderlich:
-'shi_re_libreoffice' => '/usr/bin/libreoffice',
+<?php
+$CONFIG = [
+    // Suchverzeichnisse; diese Werte entsprechen den Standards:
+    'shi_re_mustang' => '/opt/mustang',
+    'shi_re_verapdf' => '/opt/verapdf',
 
-// Optional: Java und MustangCLI für XML-Einbindung in die PDF:
-// Java-Standardpfad; MustangCLI hat keinen Standardpfad.
-'shi_re_java' => '/usr/bin/java',
-'shi_re_mustang_jar' => '/opt/mustang/Mustang-CLI-2.26.0.jar',
-
-// Optional: zusätzliche PDF/A-3b-Prüfung:
-'shi_re_verapdf' => '/opt/verapdf/verapdf',
+    // Nur bei Abweichung von den Standardpfaden erforderlich:
+    'shi_re_libreoffice' => '/usr/bin/libreoffice',
+    'shi_re_java' => '/usr/bin/java',
+];
 ```
 
-Die Programme müssen für den Webserver-Benutzer lesbar und ausführbar sein, die JAR lesbar. ShiRE installiert diese Programme nicht selbst. Nach Änderungen **Systemprüfung wiederholen** wählen. Java und MustangCLI werden nur für die XML-Einbindung samt Mustang-Prüfung und Metadaten-Ergänzung benötigt. veraPDF dient ausschließlich der zusätzlichen PDF/A-Prüfung.
+Alternativ sind absolute Suchmuster wie `/opt/mustang/Mustang-CLI-*.jar` oder `/opt/verapdf/*/verapdf` möglich. Ein konkreter Dateipfad legt die zu verwendende Datei fest und schränkt damit die automatische Versionsauswahl ein. Der bisherige Schlüssel `shi_re_mustang_jar` wird nicht mehr ausgewertet. Bestehende Konfigurationen auf `shi_re_mustang` umstellen; ohne diesen Eintrag gilt `/opt/mustang`. Für automatische Versionswechsel einen Suchpfad statt eines konkreten Dateipfads verwenden.
+
+Die Systemprüfung in **Administration → ShiRE**, **Systemprüfung wiederholen**, der Aufruf von ShiRE und die Prüfung vor jeder PDF-Erzeugung ermitteln die Installation erneut. Bei mehreren Treffern wird die höchste Versionsnummer ausgewählt (beispielsweise 2.10 vor 2.9), nicht die zuletzt geänderte Datei. Mustang-Versionen stammen vorrangig aus den JAR-Metadaten, ersatzweise aus dem Dateinamen. veraPDF-Versionen werden über `--version` ermittelt; bei einem fehlgeschlagenen Aufruf dient die Versionskennung des Unterverzeichnisses zur Auswahl. Fehlt bei mehreren Treffern eine Versionskennung, wird die Auswahl als nicht eindeutig gemeldet. Schlägt die Funktionsprüfung der neuesten Version fehl, wird die Komponente als nicht verfügbar gemeldet; ShiRE wechselt nicht stillschweigend auf eine ältere Version.
+
+In der Administration werden Version und ausgewählter Pfad beziehungsweise der Prüffehler angezeigt. Der Meldungsbereich der Anwendung dokumentiert Version oder Nichtverfügbarkeit ohne Serverpfade. Er ist sichtbar, wenn **Einstellungen → Nutzeroberfläche → Meldungsbereich** eingeschaltet ist. Die Verwendung für Rechnungen richtet sich weiterhin nach **XML-Einbindung** und **PDF-Prüfung**. Die für eine PDF-Erzeugung geprüften Pfade werden während dieses Vorgangs beibehalten, damit Versionsangaben und eingesetzte Programme übereinstimmen.
+
+Der Webserver-Benutzer benötigt Lese- und Durchsuchungsrechte auf den Installationsverzeichnissen. Programme müssen lesbar und ausführbar sein, die Mustang-JAR nur lesbar; Java ab Version 11 wird benötigt. Schreibrechte auf den Installationsverzeichnissen und Symlinks in Appdata sind nicht erforderlich. ShiRE installiert oder aktualisiert diese Programme nicht selbst. Nach Änderungen **Systemprüfung wiederholen** wählen. Java und MustangCLI werden für XML-Einbindung, Mustang-Prüfung und Metadaten-Ergänzung benötigt; veraPDF dient der zusätzlichen PDF/A-Prüfung.
 
 ## Einstellungen
 
@@ -178,7 +186,7 @@ Das PDF enthält die Versionen von ShiRE, MustangCLI und LibreOffice sowie bei a
 
 ### PDF-Prüfung mit veraPDF
 
-**Komponenten → veraPDF** zeigt die Verfügbarkeit. Wenn [veraPDF installiert](https://docs.verapdf.org/install/) ist und `shi_re_verapdf` (in `config.php`) auf das ausführbare CLI-Programm zeigt, ist standardmäßig unter **Einstellungen → Rechnungserzeugung** die Option **→ PDF-Prüfung** aktiv, lässt sich aber mittels des Schalters in dieser Zeile deaktivieren. Der gespeicherte Status bleibt nach einem Neustart erhalten. Schlägt die Prüfung fehl, wird der Vorgang mit einem Fehler beendet.
+**Komponenten → veraPDF** zeigt die Verfügbarkeit. Wenn [veraPDF installiert](https://docs.verapdf.org/install/) ist und die Systemprüfung das CLI-Programm im Standardverzeichnis oder unter `shi_re_verapdf` findet, ist standardmäßig unter **Einstellungen → Rechnungserzeugung** die Option **→ PDF-Prüfung** aktiv, lässt sich aber mittels des Schalters in dieser Zeile deaktivieren. Der gespeicherte Status bleibt nach einem Neustart erhalten. Schlägt die Prüfung fehl, wird der Vorgang mit einem Fehler beendet.
 
 Details: [veraPDF-Prüfprofile und CLI](https://docs.verapdf.org/cli/validation/).
 
@@ -206,6 +214,8 @@ Angenommene XML-Rechnungen und erfolgreich erzeugte PDFs liegen dauerhaft als `<
 Bei nicht leerem Archiv oderzeigt die Zeile **Komponenten → Rechnungsarchiv** `bis JJ NNN` für die höchste archivierte Rechnungsnummer, oder „nicht ermittelbar“ für den Archivstatus. **Archiv leeren** löscht nach Bestätigung durch Eingabe von `ja` alle archivierten XML-Rechnungen und PDFs appweit. Entwürfe und Vorlagen bleiben erhalten. Die nächste Rechnungsnummer richtet sich dann wieder nach der aktiven Vorlage; ein bestehender Entwurf behält seine Nummer.
 
 ## Einstellungen speichern und bestehende Installationen
+
+Die automatische Werkzeugauswahl verwendet die bestehenden Status-Endpunkte `/admin/pdf/status` und `/pdf/status`. Es werden keine neuen Routen registriert; für diese Änderung ist keine Routencache-Aktualisierung erforderlich. Nach dem App-Update die Systemprüfung wiederholen.
 
 Die Oberfläche speichert boolesche Einstellungen über vorhandene, auf Administratoren beschränkte und CSRF-geschützte Endpunkte:
 

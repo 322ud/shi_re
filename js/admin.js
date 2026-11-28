@@ -169,6 +169,12 @@
                 }
             }
             Object.entries(status.checks || {}).forEach(([key, check]) => showCheck(key, check));
+            const toolMessages = ['mustang', 'verapdf'].map(key => {
+                const check = status.checks?.[key];
+                if (!check) return '';
+                return (key === 'mustang' ? 'MustangCLI' : 'veraPDF') + ': '
+                    + (check.ok ? 'Version ' + check.version + '. ' : '') + check.detail;
+            }).filter(Boolean).join('\n');
             const installed = Boolean(templates?.version);
             root.querySelector('[data-check="templates"]').hidden = !installed;
             document.getElementById('myx-install-templates').hidden = installed;
@@ -192,9 +198,9 @@
                 input.closest('label').hidden = false;
                 input.checked = usable && (enabled ?? true);
             }
-            pdfOutput.textContent = templates?.error && document.getElementById('myx-custom-templates').checked
+            pdfOutput.textContent = toolMessages + '\n' + (templates?.error && document.getElementById('myx-custom-templates').checked
                 ? 'Eigene Vorlagen sind für die aktuelle Konfiguration nicht verwendbar. Standardvorlagen werden verwendet. ' + templates.error
-                : '';
+                : '');
             refreshSettings();
         }
         document.getElementById('myx-replace-templates').addEventListener('toggle', event => {

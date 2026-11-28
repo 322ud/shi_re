@@ -13,14 +13,15 @@ const assert = require('node:assert/strict');
         [{installed: '0.5.1', enabled: true, admin: true, update_available: true, latest: '0.5.2'}, false],
     ]) {
         const calls = [];
+        const componentLogs = [];
         let starts = 0;
         const ns = {
             state: {},
             setMessageAreaVisible(visible) { this.state.messageAreaVisible = visible; },
-            root: () => ({}), initLayout() {}, log() {}, stopHeartbeat() {},
+            root: () => ({}), initLayout() {}, log: text => componentLogs.push(text), stopHeartbeat() {},
             startInvoice: async () => { starts++; },
             post: async (path, data) => { calls.push(data?.action === 'auto_update' ? 'auto_update' : path); return {status: path === '/pdf/status'
-                ? {enabled: false, message: 'PDF-Modul ist deaktiviert.'} : status}; },
+                ? {enabled: false, message: 'PDF-Modul ist deaktiviert.', components: {mustang: {ok: true, version: '2.10.0'}, verapdf: {ok: false, version: ''}}} : status}; },
         };
         vm.runInNewContext(fs.readFileSync(require.resolve('../js/main.js'), 'utf8'), {
             window: {ShiRE: ns, addEventListener() {}}, document: {readyState: 'complete'},
@@ -31,6 +32,8 @@ const assert = require('node:assert/strict');
         assert.equal(calls[0], '/validator/status');
         assert.ok(calls.includes('/pdf/status'), 'PDF dependencies checked at startup');
         assert.equal(ns.state.pdfStatus.enabled, false);
+        assert.ok(componentLogs.includes('MustangCLI: Version 2.10.0 ausgewählt.'));
+        assert.ok(componentLogs.includes('veraPDF: nicht verfügbar.'));
         assert.equal(ns.state.messageAreaVisible, status.message_area !== false);
         assert.equal(ns.state.validationActive, status.validation_active ?? Boolean(status.installed && status.enabled && status.validation_enabled !== false));
     }

@@ -26,19 +26,64 @@ class PdfDependencyService {
         $this->config->setAppValue('shi_re', 'pdf_validation', $enabled ? 'yes' : 'no');
     }
 
-    public function tools(): array {
-        $tools = [
+    private function configuredTools(): array {
+        return [
             'libreoffice' => $this->config->getSystemValueString('shi_re_libreoffice', '/usr/bin/libreoffice'),
             'java' => $this->config->getSystemValueString('shi_re_java', '/usr/bin/java'),
-            'mustang' => $this->config->getSystemValueString('shi_re_mustang_jar', ''),
-            'verapdf' => $this->config->getSystemValueString('shi_re_verapdf', ''),
+            'mustang' => $this->config->getSystemValueString('shi_re_mustang', '/opt/mustang'),
+            'verapdf' => $this->config->getSystemValueString('shi_re_verapdf', '/opt/verapdf'),
         ];
+    }
+
+    /** Search only the installation root and its immediate version directories. */
+    private function resolveTool(string $key, string $root): string {
+        if (!in_array($key, ['mustang', 'verapdf'], true) || $root === '' || !str_starts_with($root, '/')) return $root;
+        if (is_file($root)) return $root; // Explicit file paths remain supported.
+        $patterns = is_dir($root)
+            ? ($key === 'mustang' ? ['/Mustang-CLI*.jar', '/*/Mustang-CLI*.jar'] : ['/verapdf', '/*/verapdf'])
+            : ['']; // Also accept an explicit glob pattern.
+        $candidates = [];
+        foreach ($patterns as $pattern) {
+            foreach (glob(rtrim($root, '/') . $pattern, GLOB_NOSORT) ?: [] as $path) {
+                if (!is_file($path)) continue;
+                $version = $key === 'mustang' ? $this->mustangVersion($path) : 'unbekannt';
+                if ($version === 'unbekannt') {
+                    $name = $key === 'mustang' ? basename($path, '.jar') : basename(dirname($path));
+                    preg_match('/(?:^|[^0-9])(\d+\.\d+(?:\.[0-9]+)*(?:-(?:alpha|beta|RC|rc|SNAPSHOT)[0-9.-]*)?)$/D', $name, $match);
+                    $version = $match[1] ?? 'unbekannt';
+                }
+                // Prefer the actual release; retain the directory version if the launcher fails.
+                if ($key === 'verapdf' && is_readable($path) && is_executable($path)) {
+                    $dir = $this->workspace->create();
+                    try {
+                        $output = $this->runner->run([$path, '--version'], $dir, 10);
+                        preg_match('/\b\d+\.\d+(?:\.[\w.-]+)*/', $output, $match);
+                        $version = $match[0] ?? $version;
+                    } catch (\Throwable) {
+                        // Keep the candidate so the regular capability check reports its failure.
+                    } finally { $this->workspace->remove($dir); }
+                }
+                $candidates[$path] = $version;
+            }
+        }
+        if (!$candidates) return $root;
+        if (count($candidates) > 1 && in_array('unbekannt', $candidates, true)) {
+            throw new \RuntimeException("Neueste Version von $key unter $root nicht eindeutig bestimmbar: Versionskennung fehlt.");
+        }
+        uksort($candidates, static fn (string $a, string $b): int =>
+            version_compare($candidates[$b], $candidates[$a]) ?: strcmp($a, $b));
+        return array_key_first($candidates);
+    }
+
+    public function tools(): array {
+        $tools = $this->configuredTools();
+        foreach ($tools as $key => $path) $tools[$key] = $this->resolveTool($key, $path);
         foreach ($tools as $name => $path) {
             // Optional tools are selected from their capability checks in status().
             if ($name !== 'libreoffice') continue;
             if (!str_starts_with($path, '/') || !is_file($path) || !is_readable($path)
                 || ($name !== 'mustang' && !is_executable($path))) {
-                throw new \RuntimeException("PDF-Werkzeug $name fehlt oder ist nicht zugreifbar. Pfad in config.php prüfen.");
+                throw new \RuntimeException("PDF-Werkzeug $name fehlt oder ist nicht zugreifbar. Pfad in der Nextcloud-Systemkonfiguration prüfen.");
             }
         }
         if (!class_exists(\ZipArchive::class) || !class_exists(\DOMDocument::class) || !function_exists('proc_open')) {
@@ -52,22 +97,18 @@ class PdfDependencyService {
         $versions = [];
         $bundle = null;
         $checks = [];
-        $tools = [
-            'libreoffice' => $this->config->getSystemValueString('shi_re_libreoffice', '/usr/bin/libreoffice'),
-            'java' => $this->config->getSystemValueString('shi_re_java', '/usr/bin/java'),
-            'mustang' => $this->config->getSystemValueString('shi_re_mustang_jar', ''),
-            'verapdf' => $this->config->getSystemValueString('shi_re_verapdf', ''),
-        ];
+        $tools = $this->configuredTools();
         foreach ($tools as $key => $path) {
             $dir = null;
             try {
+                $path = $tools[$key] = $this->resolveTool($key, $path);
                 if ($path === '' && $key === 'verapdf') {
                     $checks[$key] = ['ok' => false, 'version' => '', 'detail' => 'Optional; nicht eingerichtet.'];
                     continue;
                 }
                 if (!str_starts_with($path, '/') || !is_file($path) || !is_readable($path)
                     || ($key !== 'mustang' && !is_executable($path))) {
-                    throw new \RuntimeException("PDF-Werkzeug $key fehlt oder ist nicht zugreifbar. Pfad in config.php prüfen.");
+                    throw new \RuntimeException(($key === 'libreoffice' ? '' : 'Optional: ') . "PDF-Werkzeug $key fehlt oder ist nicht zugreifbar ($path). Pfad in der Nextcloud-Systemkonfiguration prüfen.");
                 }
                 $dir = $this->workspace->create();
                 $command = $key === 'mustang' ? [$tools['java'], '-jar', $path, '--help']
@@ -86,7 +127,7 @@ class PdfDependencyService {
                     preg_match('/\b\d+\.\d+(?:\.[\w.-]+)*/', $result, $match);
                     $versions[$key] = $match[0] ?? mb_substr(strtok($result, "\n") ?: '', 0, 120);
                 }
-                $checks[$key] = ['ok' => true, 'version' => $versions[$key], 'detail' => $path];
+                $checks[$key] = ['ok' => true, 'version' => $versions[$key], 'detail' => 'Ausgewählt: ' . $path];
             } catch (\Throwable $e) {
                 if ($key === 'libreoffice') $errors[] = $e->getMessage();
                 $checks[$key] = ['ok' => false, 'version' => '', 'detail' => $e->getMessage()];
@@ -110,7 +151,7 @@ class PdfDependencyService {
         } catch (\Throwable $e) { $errors[] = $e->getMessage(); }
         $checks['templates'] = $this->templates->customStatus();
         if (!$pdfEnabled) $errors[] = 'PDF-Erzeugung ist deaktiviert.';
-        return ['pdf_enabled' => $pdfEnabled, 'enabled' => !$errors, 'errors' => $errors, 'versions' => $versions, 'checks' => $checks,
+        return ['pdf_enabled' => $pdfEnabled, 'enabled' => !$errors, 'errors' => $errors, 'versions' => $versions, 'checks' => $checks, 'tools' => $tools,
             'customTemplatesStatus' => $checks['templates']['detail'],
             'templateVersion' => $bundle['version'] ?? null,
             'xmlEmbedding' => $pdfEnabled && $checks['mustang']['ok'] && $checks['java']['ok']

@@ -26,12 +26,17 @@ class PdfInvoiceService {
             throw new \RuntimeException('Die Vorlagen haben sich geändert. Bitte erneut validieren.', 409);
         }
         $this->progress?->finish('PDF-Werkzeuge und Vorlagen verfügbar.');
+        foreach (['mustang' => 'MustangCLI', 'verapdf' => 'veraPDF'] as $key => $label) {
+            $check = $status['checks'][$key] ?? null;
+            if ($check !== null) $this->progress?->finish($label . ': ' . ($check['ok']
+                ? 'Version ' . $check['version'] . ' ausgewählt.' : 'nicht verfügbar.'));
+        }
         $this->progress?->start('Rechnungsdaten werden in die ODT-Vorlage übertragen …');
         $xpath = OdtInvoiceRenderer::xpath(OdtInvoiceRenderer::xml($xml));
         $prefix = $xpath->evaluate('string(/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:TypeCode)') === '384' ? 'storno_' : '';
         $values = $this->renderer->values($this->renderer->mapping($bundle[$prefix . 'mapping']), $xml);
         $name = self::filename($values['{{ID}}']);
-        $tools = $this->dependencies->tools();
+        $tools = $status['tools'] ?? $this->dependencies->tools();
         $dir = $this->workspace->create();
         try {
             $this->write($dir . '/invoice.xml', $xml);

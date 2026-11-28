@@ -117,7 +117,7 @@ namespace {
     rejects(fn () => $renderer->placeholders('not a zip'), 'ODT');
 
     $config = new class implements \OCP\IConfig {
-        public array $app = [], $system = [];
+        public array $app = [], $system = ['shi_re_mustang' => '/missing/mustang.jar', 'shi_re_verapdf' => ''];
         public function getAppValue($app, $key, $default) { return $this->app[$key] ?? $default; }
         public function setAppValue($app, $key, $value): void { $this->app[$key] = $value; }
         public function getSystemValueString($key, $default): string { return $this->system[$key] ?? $default; }
@@ -267,18 +267,18 @@ namespace {
     check(!$probe['checks']['mustang']['ok'] && $probe['enabled'] && !$probe['xmlEmbedding'], 'Missing Mustang leaves plain PDF available');
     check(!$probe['checks']['verapdf']['ok'] && str_contains($probe['checks']['verapdf']['detail'], 'Optional'), 'Missing optional veraPDF is explicit');
     $config->system['shi_re_java'] = '/missing/java';
-    $config->system['shi_re_mustang_jar'] = '/missing/mustang.jar';
+    $config->system['shi_re_mustang'] = '/missing/mustang.jar';
     $config->system['shi_re_verapdf'] = '/missing/verapdf';
     $optionalMissing = $probeDependencies->status();
     check($optionalMissing['enabled'] && !$optionalMissing['xmlEmbedding'] && !$optionalMissing['pdfaVerification'],
         'Unavailable Java, Mustang and configured veraPDF do not block plain PDF');
     check($probeDependencies->tools()['libreoffice'] === PHP_BINARY, 'Tool lookup accepts missing optional tools');
     $config->system['shi_re_java'] = PHP_BINARY;
-    unset($config->system['shi_re_mustang_jar'], $config->system['shi_re_verapdf']);
+    unset($config->system['shi_re_mustang'], $config->system['shi_re_verapdf']);
 
     $dir = $workspace->create();
     try {
-        $config->system['shi_re_mustang_jar'] = $dir . '/Mustang-CLI-0.0.0.jar';
+        $config->system['shi_re_mustang'] = $dir . '/Mustang-CLI-0.0.0.jar';
         $mustangRunner = new class extends PdfProcessRunner {
             public function run(array $command, string $cwd, int $timeout = 60): string {
                 return 'Factur-X 1.0 combine extract validate no-additional-attachments';
@@ -286,7 +286,7 @@ namespace {
         };
         $mustangDependencies = new PdfDependencyService($config, $mustangRunner, $workspace, $templates, $consistency);
         $jar = new ZipArchive();
-        $jar->open($config->system['shi_re_mustang_jar'], ZipArchive::CREATE);
+        $jar->open($config->system['shi_re_mustang'], ZipArchive::CREATE);
         $jar->addFromString('META-INF/maven/org.mustangproject/Mustang-CLI/pom.properties', "version=2.26.0\n");
         $jar->addFromString('META-INF/MANIFEST.MF', "Manifest-Version: 1.0\r\nImplementation-Version: 2.25.0\r\n\r\n");
         $jar->close();
@@ -321,16 +321,16 @@ namespace {
         $mustangDependencies->setPdfEnabled(false);
         check(!$mustangDependencies->status()['enabled'], 'PDF opt-out blocks generation even with ready tools');
         $mustangDependencies->setPdfEnabled(true);
-        $jar->open($config->system['shi_re_mustang_jar']);
+        $jar->open($config->system['shi_re_mustang']);
         $jar->deleteName('META-INF/maven/org.mustangproject/Mustang-CLI/pom.properties');
         $jar->close();
         check($mustangDependencies->status()['versions']['mustang'] === '2.25.0', 'Mustang manifest fallback');
-        $jar->open($config->system['shi_re_mustang_jar']);
+        $jar->open($config->system['shi_re_mustang']);
         $jar->addFromString('META-INF/MANIFEST.MF', "Manifest-Version: 1.0\r\n\r\nName: dependency\r\nImplementation-Version: 9.9.9\r\n");
         $jar->close();
         check($mustangDependencies->status()['versions']['mustang'] === 'unbekannt', 'Missing release metadata must not report format or dependency versions');
     } finally {
-        unset($config->system['shi_re_mustang_jar']);
+        unset($config->system['shi_re_mustang']);
         $workspace->remove($dir);
     }
     unset($config->system['shi_re_libreoffice'], $config->system['shi_re_java']);
@@ -339,6 +339,63 @@ namespace {
         check($runner->run([PHP_BINARY, '-r', 'echo $argv[1];', '$(echo unsafe);x'], $dir) === '$(echo unsafe);x', 'No shell interpolation');
         rejects(fn () => $runner->run([PHP_BINARY, '-r', 'exit(4);'], $dir), 'fehlgeschlagen');
         rejects(fn () => $runner->run([PHP_BINARY, '-r', 'sleep(2);'], $dir, 0), 'Zeitlimit');
+    } finally { $workspace->remove($dir); }
+
+    // Discovery uses real installation layouts; commands are isolated from host tools.
+    $dir = $workspace->create();
+    try {
+        $searchConfig = clone $config;
+        $searchConfig->system = ['shi_re_libreoffice' => PHP_BINARY, 'shi_re_java' => PHP_BINARY,
+            'shi_re_mustang' => $dir . '/mustang', 'shi_re_verapdf' => $dir . '/vera'];
+        mkdir($dir . '/mustang'); mkdir($dir . '/vera');
+        $makeJar = static function (string $path, string $version): void {
+            $jar = new ZipArchive(); $jar->open($path, ZipArchive::CREATE);
+            $jar->addFromString('META-INF/maven/org.mustangproject/Mustang-CLI/pom.properties', "version=$version\n");
+            $jar->close();
+        };
+        $makeJar($dir . '/mustang/Mustang-CLI-99.0.jar', '2.9.0');
+        $makeJar($dir . '/mustang/Mustang-CLI-2.10.0.jar', '2.10.0');
+        foreach (['1.9.0', '1.30.4'] as $version) {
+            mkdir($dir . '/vera/' . $version);
+            file_put_contents($dir . '/vera/' . $version . '/verapdf', '# fixture');
+            chmod($dir . '/vera/' . $version . '/verapdf', 0700);
+        }
+        $searchRunner = new class extends PdfProcessRunner {
+            public bool $failLatest = false;
+            public function run(array $command, string $cwd, int $timeout = 60): string {
+                if (str_ends_with($command[0], '/verapdf')) {
+                    if ($this->failLatest && str_contains($command[0], '/1.30.4/')) throw new RuntimeException('Latest veraPDF broken');
+                    return 'veraPDF ' . basename(dirname($command[0]));
+                }
+                return '24.2.1 combine extract validate no-additional-attachments';
+            }
+        };
+        $search = new PdfDependencyService($searchConfig, $searchRunner, $workspace, $templates, $consistency);
+        $selected = $search->status();
+        check($selected['tools']['mustang'] === $dir . '/mustang/Mustang-CLI-2.10.0.jar', 'Configured root overrides default; metadata outranks filename and numeric versions outrank lexicographic order');
+        check($selected['checks']['mustang']['version'] === '2.10.0', 'Selected Mustang release reported');
+        check($selected['tools']['verapdf'] === $dir . '/vera/1.30.4/verapdf' && $selected['checks']['verapdf']['ok'], 'Newest veraPDF selected from version directories');
+        check(str_contains($selected['checks']['verapdf']['detail'], '/1.30.4/verapdf'), 'Admin sees selected path');
+        mkdir($dir . '/mustang/2.11.0');
+        $makeJar($dir . '/mustang/2.11.0/Mustang-CLI.jar', '2.11.0');
+        check($search->status()['checks']['mustang']['version'] === '2.11.0', 'New version discovered on next check');
+        unlink($dir . '/mustang/2.11.0/Mustang-CLI.jar');
+        check($search->status()['checks']['mustang']['version'] === '2.10.0', 'Removed version is not cached');
+        $searchConfig->system['shi_re_mustang'] .= '/Mustang-CLI-*.jar';
+        $searchConfig->system['shi_re_verapdf'] .= '/*/verapdf';
+        check($search->tools()['verapdf'] === $selected['tools']['verapdf'], 'Explicit glob pattern supported');
+        $searchRunner->failLatest = true;
+        $failed = $search->status();
+        check(!$failed['checks']['verapdf']['ok'] && !$failed['pdfaVerification']
+            && $failed['tools']['verapdf'] === $selected['tools']['verapdf'], 'Broken newest release never silently falls back');
+        $searchConfig->system['shi_re_mustang'] = $dir . '/mustang/Mustang-CLI-99.0.jar';
+        check($search->status()['checks']['mustang']['version'] === '2.9.0', 'Explicit file remains supported');
+        $searchConfig->system['shi_re_mustang'] = $dir . '/mustang';
+        file_put_contents($dir . '/mustang/Mustang-CLI-unknown.jar', 'unknown version');
+        check(str_contains($search->status()['checks']['mustang']['detail'], 'nicht eindeutig'), 'Ambiguous release is reported instead of guessing');
+        $searchConfig->system = ['shi_re_mustang_jar' => '/obsolete/mustang.jar'];
+        $defaults = (new ReflectionMethod($search, 'configuredTools'))->invoke($search);
+        check($defaults['mustang'] === '/opt/mustang' && $defaults['verapdf'] === '/opt/verapdf', 'Default installation roots; obsolete Mustang key is ignored');
     } finally { $workspace->remove($dir); }
 
     // Vertragstests ohne installierte Werkzeuge, echte Dateien und Aufräumpfade.
@@ -621,7 +678,7 @@ namespace {
         try {
             $config->system['shi_re_libreoffice'] = '/usr/bin/libreoffice';
             $config->system['shi_re_java'] = '/missing/java';
-            $config->system['shi_re_mustang_jar'] = '/missing/mustang.jar';
+            $config->system['shi_re_mustang'] = '/missing/mustang.jar';
             $config->system['shi_re_verapdf'] = '/missing/verapdf';
             $plainService = new PdfInvoiceService($dependencies, $templates, $renderer, $runner, $workspace, $config);
             $plainResult = $plainService->generate($bundle['xml'], $templates->current()['version']);
@@ -645,10 +702,10 @@ namespace {
     }
     foreach ($argv as $arg) {
         if (!str_starts_with($arg, '--mustang=')) continue;
-        $config->system['shi_re_mustang_jar'] = substr($arg, 10);
+        $config->system['shi_re_mustang'] = dirname(substr($arg, 10));
         check($dependencies->status()['enabled'], implode(' ', $dependencies->status()['errors']));
         $realPdf = new PdfInvoiceService($dependencies, $templates, $renderer, $runner, $workspace, $config);
-        $result = $realPdf->generate($bundle['xml'], $saved['version'], $validator->versions());
+        $result = $realPdf->generate($bundle['xml'], $templates->current()['version'], $validator->versions());
         check(str_starts_with($result['content'], '%PDF-'), 'Real Mustang PDF, extraction and validation');
         $dir = $workspace->create();
         try {
@@ -682,7 +739,7 @@ namespace {
             // Rewriting must replace old values/schema declarations, including attribute-form XMP from LibreOffice.
             $title = 'Rechnung Ä & <2026>';
             file_put_contents($dir . '/metadata.xml', $metadata->properties($title, $dependencies->status()['versions'], $validator->versions(), false, 'mm@322ud.de'));
-            $metadataCommand = ['/usr/bin/java', '-cp', $metadata->classPath($config->system['shi_re_mustang_jar']), 'ShiRePdfMetadata',
+            $metadataCommand = ['/usr/bin/java', '-cp', $metadata->classPath($dependencies->tools()['mustang']), 'ShiRePdfMetadata',
                 $dir . '/final.pdf', $dir . '/rewritten.pdf', $dir . '/metadata.xml'];
             $runner->run($metadataCommand, $dir);
             $rewrittenXmp = OdtInvoiceRenderer::xml($runner->run(['/usr/bin/pdfinfo', '-meta', $dir . '/rewritten.pdf'], $dir));

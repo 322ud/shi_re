@@ -94,6 +94,10 @@
         try {
             const {status} = await NS.post('/pdf/status');
             NS.state.pdfStatus = status;
+            Object.entries(status.components || {}).forEach(([key, check]) => {
+                const label = key === 'mustang' ? 'MustangCLI' : 'veraPDF';
+                notices.push(label + ': ' + (check.ok ? 'Version ' + check.version + ' ausgewählt.' : 'nicht verfügbar.'));
+            });
             if (!status.enabled) notices.push(status.message);
         } catch (error) {
             NS.state.pdfStatus = {enabled: false};

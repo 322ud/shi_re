@@ -37,6 +37,7 @@ const path = require('node:path');
             };
         });
         await page.addScriptTag({path: path.resolve('js/admin.js')});
+        assert.match(await page.locator('#myx-pdf-status').textContent(), /MustangCLI: Nicht eingerichtet/);
         await page.evaluate(() => {
             window.OCA = {Text: {async createEditor(options) {
                 window.editorOptions = {content: options.content, readOnly: options.readOnly, autofocus: options.autofocus};

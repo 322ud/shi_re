@@ -134,3 +134,5 @@ transition: transform 0.15s;
 #myx-admin .shire-file-picker [data-file-name] { display: block; overflow-wrap: anywhere; }
 #myx-admin .shire-system > tbody > tr > .shire-help-cell { width: 44px; text-align: center; }
 #myx-admin #myx-template-panel > td { width: auto; }
+
+#myx-pdf-status { white-space: pre-line; overflow-wrap: anywhere; }

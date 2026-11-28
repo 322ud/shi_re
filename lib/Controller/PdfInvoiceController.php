@@ -32,8 +32,11 @@ class PdfInvoiceController extends Controller {
     #[Route(Route::TYPE_FRONTPAGE, verb: 'POST', url: '/pdf/status')]
     public function status(): JSONResponse {
         $status = $this->dependencies->status();
-        // Werkzeugpfade/Versionen und administrative Upload-Details nur in der Administration.
+        // Werkzeugpfade und administrative Upload-Details nur in der Administration.
         return new JSONResponse(['success' => true, 'status' => [
+            'components' => array_map(static fn (array $check): array => [
+                'ok' => $check['ok'], 'version' => $check['version'],
+            ], array_intersect_key($status['checks'] ?? [], array_flip(['mustang', 'verapdf']))),
             'enabled' => $status['enabled'], 'templateVersion' => $status['templateVersion'],
             'xmlEmbedding' => $status['enabled'] && $status['xmlEmbedding'],
             'pdfaVerification' => $status['enabled'] && $status['pdfaVerification'],
