@@ -54,6 +54,8 @@ class PageController extends Controller {
 
         $response = new TemplateResponse('shi_re', 'index', [
             'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
+            'invoiceMailEnabled' => \OCA\ShiRE\Service\InvoiceMailService::enabled($this->config)
+                && trim($this->config->getAppValue('shi_re', 'invoice_mail_recipient', '')) !== '',
             'messageArea' => $this->config->getAppValue('shi_re', 'message_area', 'yes') === 'yes',
         ]);
         // Die PDF-Vorschau lädt das empfangene PDF als Blob in einem iframe.

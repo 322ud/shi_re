@@ -9,6 +9,7 @@ Nextcloud-App zum Erstellen einer [ZUGFeRD](https://www.ferd-net.de/)-Rechnung a
 - Optional wird die ODT-Vorlage mit denselben Rechnungsparametern ergänzt, mit [LibreOffice](https://de.libreoffice.org/) in eine PDF-Datei exportiert und die XML-Datei mit [MustangCLI](https://www.mustangproject.org/kommandozeile) in die PDF-Datei eingebettet.
 - Optional wird das Ergebnis mit [veraPDF](https://verapdf.org) auf den PDF-Standard [PDF/A-3b](https://de.wikipedia.org/wiki/PDF/A) geprüft.
 - Die XML-Datei und optional die PDF-Datei werden als Rechnung bereitgestellt.
+- Optional meldet ShiRE eine neu archivierte Rechnung mit einer System-Mail.
 
 ![ShiRE-Eingabemaske mit Beispielrechnung für 0,3 Stunden Entwicklung](./img/eingabemaske.png)
 

@@ -15,6 +15,10 @@ namespace OCP\AppFramework\Http {
 namespace Psr\Log { interface LoggerInterface {} }
 namespace OCP\Lock { interface ILockingProvider { public const LOCK_EXCLUSIVE = 2; } }
 namespace OCA\ShiRE\Service {
+    class InvoiceMailService {
+        public array $sent = [];
+        public function notify(string $xml): void { $this->sent[] = $xml; }
+    }
     class KositValidatorService {
         public bool $active = true;
         public function isActive(): bool { return $this->active; }
@@ -583,7 +587,8 @@ namespace {
     // Review acceptance/discard uses the real draft lifecycle and exact XML bytes.
     $storage->files = [];
     $drafts = new \OCA\ShiRE\Service\DraftService($storage, $proof);
-    $review = new \OCA\ShiRE\Service\InvoiceReviewService($storage, $drafts, $proof);
+    $mail = new \OCA\ShiRE\Service\InvoiceMailService();
+    $review = new \OCA\ShiRE\Service\InvoiceReviewService($storage, $drafts, $proof, $mail);
     $drafts->create('window', '26 200');
     $storage->files['tmp.xml'] = $bundle['xml'];
     $storage->files['draft.xml'] = 'temporary';
@@ -604,6 +609,7 @@ namespace {
     $users->uid = 'alice';
     rejects(fn () => $review->finish('window', $hash, true, 'wrong'), 'Validierungsnachweis');
     check($review->finish('window', $hash, true, $token) === '26 200.xml', 'Explicit acceptance archives XML');
+    check($mail->sent === [$bundle['xml']], 'Only accepted new XML triggers mail');
     check($storage->files === ['26 200.xml' => $bundle['xml']], 'Only exact accepted XML remains');
     $drafts->create('window', '26 200');
     $storage->files['tmp.xml'] = $bundle['xml'];
@@ -611,11 +617,13 @@ namespace {
     rejects(fn () => $review->finish('window', $hash, true, $token), 'überschrieben');
     check($storage->files['26 200.xml'] === $bundle['xml'], 'Accepted XML never overwritten');
     $review->finish('window', $hash, false);
+    check(count($mail->sent) === 1, 'Duplicates and discarded drafts do not trigger mail');
     $drafts->create('window', '26 201');
     $nextXml = str_replace('26 200', '26 201', $bundle['xml']);
     $storage->files['tmp.xml'] = $nextXml;
     $token = $proof->remember($nextXml, 'window', $validator->versions());
     $review->finish('window', hash('sha256', $nextXml), true, $token, true);
+    check($mail->sent === [$bundle['xml'], $nextXml], 'PDF flow sends once when XML is archived');
     $proof->requireProof($nextXml, $token, 'window', 'pdf', '26 201.xml');
     rejects(fn () => $proof->requireProof($nextXml . ' ', $token, 'window', 'pdf', '26 201.xml'));
     $drafts->create('window', '26 202');

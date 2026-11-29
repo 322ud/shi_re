@@ -66,6 +66,17 @@ $rows = [
                 <td class="shire-help-cell"><?php $adminHelp($helpSections[$id], $label); ?></td>
             </tr>
         <?php endforeach; ?>
+        <?php if ($groupId === 'shire-generation-title' && !empty($_['systemMailEnabled'])): ?>
+            <tr>
+                <th scope="row" id="myx-invoice-mail-name">System-Mail bei neuer Rechnung</th>
+                <td id="myx-invoice-mail-state"><?php p($_['invoiceMailEnabled'] ? 'aktiviert' : 'deaktiviert'); ?></td>
+                <td>
+                    <label class="shire-switch"><input id="myx-invoice-mail" type="checkbox" role="switch" aria-labelledby="myx-invoice-mail-name" <?php if ($_['invoiceMailEnabled']) { print_unescaped('checked'); } ?>><span id="myx-invoice-mail-label"><?php p($_['invoiceMailEnabled'] ? 'deaktivieren' : 'aktivieren'); ?></span></label>
+                    <label id="myx-invoice-mail-target"<?php if (!$_['invoiceMailEnabled']) { print_unescaped(' hidden'); } ?>>an: <input id="myx-invoice-mail-recipient" type="email" maxlength="254" placeholder="Empfänger" aria-label="Empfänger" value="<?php p($_['invoiceMailRecipient']); ?>"></label>
+                </td>
+                <td class="shire-help-cell"><?php $adminHelp('system-mail-bei-neuer-rechnung', 'System-Mail bei neuer Rechnung'); ?></td>
+            </tr>
+        <?php endif; ?>
         </tbody></table>
         </div>
         <?php endforeach; ?>
@@ -144,6 +155,11 @@ $rows = [
                 <td id="myx-archive-status"><?php p($_['archiveStatus'] ?? 'leer'); ?></td>
                 <td><button id="myx-clear-archive" type="button">Archiv leeren</button></td>
                 <td class="shire-help-cell"><?php $adminHelp('komponenten', 'Rechnungsarchiv'); ?></td>
+            </tr>
+            <tr>
+                <th scope="row">System-Mailversand</th>
+                <td><?php p(!empty($_['systemMailEnabled']) ? 'aktiviert' : 'deaktiviert'); ?></td><td></td>
+                <td class="shire-help-cell"><?php $adminHelp('system-mailversand', 'System-Mailversand'); ?></td>
             </tr>
         </tbody></table>
         </div>

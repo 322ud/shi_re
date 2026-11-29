@@ -92,6 +92,17 @@ class ValidatorAdminController extends Controller {
 
     #[Route(Route::TYPE_FRONTPAGE, verb: 'POST', url: '/admin/validator/settings')]
     public function save(): JSONResponse {
+        if ($this->request->getParam('action') === 'invoice_mail') {
+            $enabled = $this->request->getParam('enabled');
+            $recipient = $this->request->getParam('recipient');
+            if (!is_bool($enabled) || !is_string($recipient)
+                || (trim($recipient) !== '' && (strlen(trim($recipient)) > 254 || !filter_var(trim($recipient), FILTER_VALIDATE_EMAIL)))) {
+                return new JSONResponse(['success' => false, 'error' => 'Bitte eine gültige Empfänger-Mailadresse eingeben.'], 400);
+            }
+            $this->config->setAppValue('shi_re', 'invoice_mail_recipient', trim($recipient));
+            $this->config->setAppValue('shi_re', 'invoice_mail_enabled', $enabled ? 'yes' : 'no');
+            return new JSONResponse(['success' => true]);
+        }
         // Reuse the established admin/CSRF-protected settings route; keep the newer alias working too.
         if ($this->request->getParam('message_area') !== null) {
             return $this->saveProgressSettings();

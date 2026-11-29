@@ -35,7 +35,7 @@ Dieser Installationsweg setzt eine veröffentlichte, kompatible Store-Version vo
 
 ### Programmpfade und automatische Versionsauswahl
 
-ShiRE sucht standardmäßig unter `/opt/mustang` nach `Mustang-CLI*.jar` und unter `/opt/verapdf` nach dem Startprogramm `verapdf`. Durchsucht werden jeweils das Verzeichnis selbst und seine unmittelbaren Unterverzeichnisse, beispielsweise `/opt/mustang/Mustang-CLI-2.26.0.jar` und `/opt/verapdf/1.30.4/verapdf`. Für diese Anordnung sind keine Konfigurationseinträge erforderlich. Für reine XML-Erzeugung werden diese Programme nicht benötigt.
+ShiRE sucht standardmäßig unter `/opt/mustang` nach `Mustang-CLI*.jar` und unter `/opt/verapdf` nach dem Startprogramm `verapdf`. Durchsucht werden jeweils das Verzeichnis selbst und seine unmittelbaren Unterverzeichnisse, beispielsweise `/opt/mustang/Mustang-CLI-2.26.0.jar` und `/opt/verapdf/1.30.4/verapdf`. Für diese Anordnung sind keine Konfigurationseinträge erforderlich.
 
 Abweichende absolute **Serverpfade** lassen sich über `shi_re_mustang` und `shi_re_verapdf` festlegen. Nextcloud lädt sie aus seinem `$CONFIG`-Array, sowohl aus `config/config.php` als auch aus zusätzlichen `*.config.php`. Beispiel für **Nextclouds** `config/shi_re.config.php` (nicht im ShiRE-Appverzeichnis):
 
@@ -52,13 +52,27 @@ $CONFIG = [
 ];
 ```
 
-Alternativ sind absolute Suchmuster wie `/opt/mustang/Mustang-CLI-*.jar` oder `/opt/verapdf/*/verapdf` möglich. Ein konkreter Dateipfad legt die zu verwendende Datei fest und schränkt damit die automatische Versionsauswahl ein. Der bisherige Schlüssel `shi_re_mustang_jar` wird nicht mehr ausgewertet. Bestehende Konfigurationen auf `shi_re_mustang` umstellen; ohne diesen Eintrag gilt `/opt/mustang`. Für automatische Versionswechsel einen Suchpfad statt eines konkreten Dateipfads verwenden.
+Alternativ sind absolute Suchmuster wie `/opt/mustang/Mustang-CLI-*.jar` oder `/opt/verapdf/*/verapdf` möglich. Ein konkreter Dateipfad legt die zu verwendende Datei fest und schränkt damit die automatische Versionsauswahl ein. Für automatische Versionswechsel einen Suchpfad statt eines konkreten Dateipfads verwenden.
 
 Die Systemprüfung in **Administration → ShiRE**, **Systemprüfung wiederholen**, der Aufruf von ShiRE und die Prüfung vor jeder PDF-Erzeugung ermitteln die Installation erneut. Bei mehreren Treffern wird die höchste Versionsnummer ausgewählt (beispielsweise 2.10 vor 2.9), nicht die zuletzt geänderte Datei. Mustang-Versionen stammen vorrangig aus den JAR-Metadaten, ersatzweise aus dem Dateinamen. veraPDF-Versionen werden über `--version` ermittelt; bei einem fehlgeschlagenen Aufruf dient die Versionskennung des Unterverzeichnisses zur Auswahl. Fehlt bei mehreren Treffern eine Versionskennung, wird die Auswahl als nicht eindeutig gemeldet. Schlägt die Funktionsprüfung der neuesten Version fehl, wird die Komponente als nicht verfügbar gemeldet; ShiRE wechselt nicht stillschweigend auf eine ältere Version.
 
 In der Administration werden Version und ausgewählter Pfad beziehungsweise der Prüffehler angezeigt. Der Meldungsbereich der Anwendung dokumentiert Version oder Nichtverfügbarkeit ohne Serverpfade. Er ist sichtbar, wenn **Einstellungen → Nutzeroberfläche → Meldungsbereich** eingeschaltet ist. Die Verwendung für Rechnungen richtet sich weiterhin nach **XML-Einbindung** und **PDF-Prüfung**. Die für eine PDF-Erzeugung geprüften Pfade werden während dieses Vorgangs beibehalten, damit Versionsangaben und eingesetzte Programme übereinstimmen.
 
-Der Webserver-Benutzer benötigt Lese- und Durchsuchungsrechte auf den Installationsverzeichnissen. Programme müssen lesbar und ausführbar sein, die Mustang-JAR nur lesbar; Java ab Version 11 wird benötigt. Schreibrechte auf den Installationsverzeichnissen und Symlinks in Appdata sind nicht erforderlich. ShiRE installiert oder aktualisiert diese Programme nicht selbst. Nach Änderungen **Systemprüfung wiederholen** wählen. Java und MustangCLI werden für XML-Einbindung, Mustang-Prüfung und Metadaten-Ergänzung benötigt; veraPDF dient der zusätzlichen PDF/A-Prüfung.
+Der Webserver-Benutzer benötigt Lese- und Durchsuchungsrechte auf den Installationsverzeichnissen. Programme müssen lesbar und ausführbar sein, die Mustang-JAR nur lesbar; Java ab Version 11 wird benötigt. Schreibrechte auf den Installationsverzeichnissen und Symlinks in Appdata sind nicht erforderlich. ShiRE installiert oder aktualisiert diese Programme nicht selbst. Nach Änderungen **Systemprüfung wiederholen** wählen.
+
+### System-Mail bei neuer Rechnung
+
+Bei aktiviertem System-Mailversand erscheint unter **Einstellungen → Rechnungserzeugung** der Schalter **System-Mail bei neuer Rechnung** (Standard: **aktiviert**). Bei eingeschaltetem Schalter steht dahinter **an:** mit dem Feld **Empfänger**. Eine einzelne gültige E-Mail-Adresse eintragen; Änderungen werden beim Verlassen des Feldes gespeichert. Ohne Empfänger wird keine Mail versendet. Beim Ausschalten bleibt die Adresse gespeichert.
+
+ShiRE benachrichtigt nach erfolgreicher Archivierung einer XML-Rechnung, auch bei Storno-Rechnungen. Eine anschließende PDF-Archivierung löst keine zweite Mail aus. Entwürfe, verworfene Rechnungen und Downloads aus dem Archiv lösen keine Mail aus.
+
+- Absender: `ShiRE <shi_re@322ud.de>` (muss vom eingerichteten Mailserver zugelassen sein).
+- Betreff: `neue Rechnung [rechnungsnr] für [name des rechnungsempfängers]` mit den Daten der archivierten XML.
+- Klartext: `automatische Nachricht`; keine Anhänge.
+
+Erfolg oder Fehler des Versandversuchs erscheint im Meldungsbereich, sofern dieser eingeblendet ist. „Versendet“ bezeichnet die Übergabe an den Mailversand, keine bestätigte Zustellung. Ein Mailfehler wird im Serverprotokoll dokumentiert.
+
+Die Einstellungen werden über die bestehende, nur für Administratoren zugängliche und CSRF-geschützte Route `/admin/validator/settings` gespeichert. Es werden keine neuen Routen registriert.
 
 ## Einstellungen
 
@@ -197,7 +211,7 @@ Unter **Einstellungen → Nutzeroberfläche**:
 
 | Einstellung | Wirkung und Sichtbarkeit | Standard |
 | --- | --- | --- |
-| INValidator | Blendet den Navigationseintrag der Validator-App ein oder aus. Die Zeile erscheint nur bei installiertem, aktiviertem INValidator und eingeschalteter XML-Validierung. Bei ausgeschalteter XML-Validierung wird der Navigationseintrag automatisch eingeblendet; beim Einschalten gilt wieder die zuvor gewählte Sichtbarkeit. Die Nextcloud-App muss für die Nutzung aktiviert sein. | ausgeblendet |
+| INValidator | Blendet den Navigationseintrag der Validator-App ein oder aus. Die Zeile erscheint nur bei installiertem, aktiviertem INValidator und eingeschalteter XML-Validierung. | ausgeblendet |
 | Meldungsbereich | Blendet den grauen Meldungsbereich ein oder aus. Ohne ihn füllt der weiße Bereich die gesamte nutzbare Fläche. | eingeblendet |
 | Button „Entwurf löschen“ | Zeigt bei einem Entwurfskonflikt die Möglichkeit, den blockierenden Entwurf nach Bestätigung zu löschen. Dabei gehen dessen Daten verloren. Bei mehreren gleichzeitig arbeitenden Nutzern ausgeschaltet lassen. | ausgeblendet |
 
@@ -212,6 +226,10 @@ Die Arbeitsdatei im AppData-Hauptverzeichnis heißt `tmp.xml`; sie wird für Erz
 Angenommene XML-Rechnungen und erfolgreich erzeugte PDFs liegen dauerhaft als `<Rechnungsnummer>.xml` beziehungsweise `<Rechnungsnummer>.pdf` im AppData-Hauptverzeichnis. Das Archiv ist appweit gemeinsam. Vorhandene PDFs werden nicht überschrieben; ein erneuter Speicherversuch unter demselben Namen wird abgelehnt. Bei einem PDF-Fehler bleibt die bereits angenommene XML im Archiv erhalten. Downloads erfordern eine Anmeldung; öffentliche Download-Links gibt es nicht.
 
 Bei nicht leerem Archiv oderzeigt die Zeile **Komponenten → Rechnungsarchiv** `bis JJ NNN` für die höchste archivierte Rechnungsnummer, oder „nicht ermittelbar“ für den Archivstatus. **Archiv leeren** löscht nach Bestätigung durch Eingabe von `ja` alle archivierten XML-Rechnungen und PDFs appweit. Entwürfe und Vorlagen bleiben erhalten. Die nächste Rechnungsnummer richtet sich dann wieder nach der aktiven Vorlage; ein bestehender Entwurf behält seine Nummer.
+
+### System-Mailversand
+
+Unter **Komponenten**, direkt unter **Rechnungsarchiv**, zeigt **System-Mailversand** „aktiviert“ oder „deaktiviert“. ShiRE liest dafür Nextclouds `mail_smtpmode` über `OCP\IConfig`: Ein gesetzter, nicht leerer Wert bedeutet aktiviert. Dies ist eine Konfigurationsanzeige, kein Test der Mailzustellung. Den System-Mailversand in Nextcloud konfigurieren und dort mit einer Testmail prüfen.
 
 ## Einstellungen speichern und bestehende Installationen
 

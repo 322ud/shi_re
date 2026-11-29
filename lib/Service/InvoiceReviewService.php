@@ -8,7 +8,7 @@ use OCP\Files\IAppData;
 /** Explicit acceptance is the only operation that archives an invoice XML. */
 class InvoiceReviewService {
     public function __construct(private IAppData $appData, private DraftService $drafts,
-        private ValidationProofService $proof) {}
+        private ValidationProofService $proof, private ?InvoiceMailService $mail = null) {}
 
     public function finish(string $windowId, string $hash, bool $accept, string $token = '', bool $pdf = false): ?string {
         return $this->proof->locked(function () use ($windowId, $hash, $accept, $token, $pdf) {
@@ -32,6 +32,7 @@ class InvoiceReviewService {
                     throw new \RuntimeException('Diese Rechnungsnummer ist bereits archiviert und darf nicht überschrieben werden.', 409);
                 }
                 $folder->newFile($filename, $xml);
+                $this->mail?->notify($xml);
             }
             // Delete before releasing the draft: a new invoice must not lose its work file.
             $file->delete();

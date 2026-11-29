@@ -82,6 +82,38 @@
                 }
             });
         }
+        const mailSwitch = document.getElementById('myx-invoice-mail');
+        const mailRecipient = document.getElementById('myx-invoice-mail-recipient');
+        if (mailSwitch && mailRecipient) {
+            let savedEnabled = mailSwitch.checked;
+            let savedRecipient = mailRecipient.value;
+            async function saveMail() {
+                if (!mailRecipient.checkValidity()) {
+                    mailRecipient.reportValidity();
+                    mailSwitch.checked = savedEnabled;
+                    return;
+                }
+                mailSwitch.disabled = mailRecipient.disabled = true;
+                output.textContent = 'Wird gespeichert …';
+                try {
+                    await post('/admin/validator/settings', {action: 'invoice_mail', enabled: mailSwitch.checked, recipient: mailRecipient.value});
+                    savedEnabled = mailSwitch.checked;
+                    savedRecipient = mailRecipient.value.trim();
+                    output.textContent = 'Einstellung gespeichert.';
+                } catch (error) {
+                    output.textContent = error.message;
+                } finally {
+                    mailSwitch.checked = savedEnabled;
+                    mailRecipient.value = savedRecipient;
+                    mailSwitch.disabled = mailRecipient.disabled = false;
+                    document.getElementById('myx-invoice-mail-target').hidden = !savedEnabled;
+                    document.getElementById('myx-invoice-mail-state').textContent = savedEnabled ? 'aktiviert' : 'deaktiviert';
+                    document.getElementById('myx-invoice-mail-label').textContent = savedEnabled ? 'deaktivieren' : 'aktivieren';
+                }
+            }
+            mailSwitch.addEventListener('change', saveMail);
+            mailRecipient.addEventListener('change', saveMail);
+        }
         bindSwitch('myx-message-area', '/admin/validator/settings', 'message_area');
         bindSwitch('myx-allow-draft-deletion', '/admin/draft/settings', 'allow_draft_deletion');
         bindSwitch('myx-hide-validator', '/admin/validator/settings', 'hide_navigation', () => {}, checked => !checked);

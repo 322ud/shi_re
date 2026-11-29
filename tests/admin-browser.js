@@ -8,6 +8,7 @@ const path = require('node:path');
         function p($value) { echo htmlspecialchars((string)$value, ENT_QUOTES); }
         function print_unescaped($value) { echo $value; }
         $_ = ['readmeUrl' => '/nextcloud/index.php/apps/shi_re/readme', 'status' => ['validation_enabled' => true, 'auto_update' => false, 'hide_navigation' => true, 'installed' => '1.0', 'enabled' => true, 'navigation_supported' => true],
+            'systemMailEnabled' => true, 'invoiceMailEnabled' => true, 'invoiceMailRecipient' => '',
             'allowDraftDeletion' => false, 'customTemplates' => false, 'archiveStatus' => 'bis 26 121',
             'pdfStatus' => ['enabled' => true, 'errors' => [], 'versions' => [], 'checks' => array_fill_keys(['libreoffice', 'mustang', 'verapdf', 'templates'], ['ok' => false, 'version' => '', 'detail' => 'Nicht eingerichtet'])]];
         $_['pdfStatus']['checks']['templates'] = ['ok' => true, 'version' => 'abc123', 'detail' => 'geprüft'];
@@ -37,6 +38,17 @@ const path = require('node:path');
             };
         });
         await page.addScriptTag({path: path.resolve('js/admin.js')});
+        assert.equal(await page.locator('#myx-invoice-mail').isChecked(), true);
+        await page.locator('#myx-invoice-mail-recipient').fill('office@example.org');
+        await page.locator('#myx-invoice-mail-recipient').blur();
+        assert.deepEqual(await page.evaluate(() => calls.at(-1).body), {action: 'invoice_mail', enabled: true, recipient: 'office@example.org'});
+        await page.locator('#myx-invoice-mail').uncheck();
+        assert.equal(await page.locator('#myx-invoice-mail-target').isVisible(), false);
+        assert.equal(await page.locator('#myx-invoice-mail-state').textContent(), 'deaktiviert');
+        await page.evaluate(() => { window.fail = true; });
+        await page.locator('#myx-invoice-mail').click();
+        assert.equal(await page.locator('#myx-invoice-mail').isChecked(), false);
+        await page.evaluate(() => { window.fail = false; calls.length = 0; });
         assert.match(await page.locator('#myx-pdf-status').textContent(), /MustangCLI: Nicht eingerichtet/);
         await page.evaluate(() => {
             window.OCA = {Text: {async createEditor(options) {
