@@ -22,7 +22,7 @@ class Element {
             let finishedShown = false;
             const calls = [], logs = [];
             const events = {};
-            let menu, choose, report, downloaded, destination, stopped = false;
+            let menu, choose, report, downloaded, destination, save, saveLabel, stopped = false;
             const ns = {
                 state: {pdfDownloadUrl: null, windowId: 'window', pdfStatus: {enabled: choice === 'pdf' || !valid}}, inputArea: () => input,
                 clear: element => { element.children = []; },
@@ -32,7 +32,11 @@ class Element {
                 stopHeartbeat: () => { stopped = true; },
                 startInvoice: async () => { destination = 'new'; },
                 downloadSavedInvoice: async name => { downloaded = name; },
-                mountFinishedActions(host, start, close) { finishedShown = true; },
+                mountFinishedActions(host, start, close, onSave, label) {
+                    finishedShown = true;
+                    save = onSave;
+                    saveLabel = label;
+                },
                 mountReviewActions: (host, isValid, callback, print) => {
                     assert.equal(isValid, valid);
                     choose = callback; report = print;
@@ -79,7 +83,20 @@ class Element {
                 assert.deepEqual(calls, choice === 'pdf'
                     ? ['/en16931/validateXmlInvoice', '/en16931/review', '/pdf/status', '/en16931/downloadPdfInvoice']
                     : ['/en16931/validateXmlInvoice', '/en16931/review']);
-                if (choice === 'pdf') assert.ok(body.children.find(child => child.tag === 'a' && child.clicked));
+                assert.equal(downloaded, undefined, 'XML download requires an explicit save action');
+                assert.ok(!body.children.some(child => child.tag === 'a' && child.clicked),
+                    'PDF download requires an explicit save action');
+                assert.equal(typeof save, 'function');
+                assert.equal(saveLabel, choice === 'pdf' ? 'PDF speichern' : 'XML speichern');
+                await save();
+                if (choice === 'pdf') {
+                    const link = body.children.find(child => child.tag === 'a' && child.clicked);
+                    assert.ok(link);
+                    assert.equal(link.attributes.download, '26 200.pdf');
+                    assert.equal(downloaded, undefined);
+                } else {
+                    assert.equal(downloaded, '26 200.xml');
+                }
             }
             assert.equal(stopped, true);
             ns.state.validationToken = 'leftover';
@@ -97,6 +114,7 @@ class Element {
             } else {
                 assert.equal(destination, choice === 'accept-stay' ? undefined : choice.endsWith('new') ? 'new' : 'close');
                 assert.equal(downloaded, choice.startsWith('accept') ? '26 200.xml' : undefined);
+                if (choice.startsWith('cancel')) assert.equal(save, undefined, 'Cancelled invoices cannot be saved');
             }
         }
     }
@@ -114,5 +132,5 @@ class Element {
     const afterReload = loadState();
     assert.equal(afterReload.windowId, beforeReload.windowId);
     assert.equal(afterReload.validationToken, null, 'Reload cannot restore validation token');
-    console.log('Review browser tests passed: explicit acceptance, cancellation, printing, destinations and archive-based PDF.');
+    console.log('Review browser tests passed: explicit acceptance, cancellation, printing, destinations, optional downloads and archive-based PDF.');
 })().catch(error => { console.error(error); process.exit(1); });

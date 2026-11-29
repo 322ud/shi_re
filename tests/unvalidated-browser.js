@@ -74,8 +74,15 @@ const path = require('node:path');
                     window.ShiRE.state.cancellationFilename = null;
                     window.ShiRE.showInvoiceForm();
                 });
-                const downloadEvent = pdfEnabled ? page.waitForEvent('download') : null;
+                const downloads = [];
+                page.on('download', download => downloads.push(download));
                 await page.getByRole('button', {name: 'Rechnung erstellen', exact: true}).click();
+                const saveLabel = pdfEnabled ? 'PDF speichern' : 'XML speichern';
+                await page.getByRole('button', {name: saveLabel, exact: true}).waitFor();
+                assert.equal(downloads.length, 0, 'No automatic PDF download');
+                assert.equal(await page.evaluate(() => window.downloaded), undefined, 'No automatic XML download');
+                const downloadEvent = pdfEnabled ? page.waitForEvent('download') : null;
+                await page.getByRole('button', {name: saveLabel, exact: true}).click();
                 if (pdfEnabled) {
                     const download = await downloadEvent;
                     assert.equal(download.suggestedFilename(), '26 200.pdf');
@@ -83,10 +90,10 @@ const path = require('node:path');
                 } else {
                     await page.waitForFunction(() => window.downloaded === '26 200.xml');
                 }
-                await page.getByRole('button', {name: 'erstelle neue Rechnung', exact: true}).waitFor();
-                assert.deepEqual(await page.locator('.myx-review-actions button').allTextContents(), ['erstelle neue Rechnung', 'ShiRE schließen']);
+                await page.getByRole('button', {name: 'weitere Rechnung', exact: true}).waitFor();
+                assert.deepEqual(await page.locator('.myx-review-actions button').allTextContents(), [saveLabel, 'weitere Rechnung', 'ShiRE schließen']);
                 assert.equal(await page.evaluate(() => window.destination), undefined);
-                await page.getByRole('button', {name: choice.endsWith('new') ? 'erstelle neue Rechnung' : 'ShiRE schließen', exact: true}).click();
+                await page.getByRole('button', {name: choice.endsWith('new') ? 'weitere Rechnung' : 'ShiRE schließen', exact: true}).click();
                 await page.waitForFunction(() => window.destination);
                 const calls = await page.evaluate(() => window.calls);
                 if (choice.startsWith('cancel-')) assert.deepEqual(calls.map(call => call.path), ['/en16931/cancel']);
@@ -105,6 +112,6 @@ const path = require('node:path');
             }
         }
         }
-        console.log('Invoice completion passed: automatic XML/PDF downloads with and without validation, two final buttons and destinations.');
+        console.log('Invoice completion passed: explicit XML/PDF downloads with and without validation, three final buttons and destinations.');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
