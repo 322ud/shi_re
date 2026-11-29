@@ -136,3 +136,7 @@ transition: transform 0.15s;
 #myx-admin #myx-template-panel > td { width: auto; }
 
 #myx-pdf-status { white-space: pre-line; overflow-wrap: anywhere; }
+
+#myx-admin #myx-skip-number-form { display: flex; align-items: center; gap: 8px; }
+#myx-admin #myx-skip-number-form label { margin: 0; white-space: nowrap; }
+#myx-admin #myx-skip-number { width: 110px; min-width: 0; }
