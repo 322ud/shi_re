@@ -146,7 +146,7 @@ Bei der XML-Erstellung wird `{{UserID}}` (Notiz mit SubjectCode `ABN`) mit den k
 
 #### Rechnungsnummerierung
 
-Die nächste Rechnungsnummer wird aus der höchsten Nummer der aktiven XML-Vorlage (`ExchangedDocument/ram:ID`) und der archivierten Dateinamen im Format `JJ NNN.xml` im AppData-Hauptverzeichnis berechnet. Die Vorlagennummer gilt als vorherige Nummer: Ohne Archiv ergibt beispielsweise `26 200` im Jahr 2026 die erste Rechnungsnummer `26 201`. Liegt das Jahr der höchsten Nummer vor dem aktuellen Serverjahr, beginnt die Nummerierung bei `JJ 000` des aktuellen Jahres. Auch bei vorhandenem Archiv bleibt die Vorlagennummer als Untergrenze berücksichtigt. PDF-Dateien werden bei der Nummernermittlung nicht berücksichtigt.
+Die nächste Rechnungsnummer wird aus der höchsten Nummer der aktiven XML-Vorlage (`ExchangedDocument/ram:ID`) und der archivierten Dateinamen im Format `JJ NNN.xml` sowie der Nummernmarkierungen `JJ NNN` ohne Erweiterung im AppData-Hauptverzeichnis berechnet. Die Vorlagennummer gilt als vorherige Nummer: Ohne Archiv ergibt beispielsweise `26 200` im Jahr 2026 die erste Rechnungsnummer `26 201`. Liegt das Jahr der höchsten Nummer vor dem aktuellen Serverjahr, beginnt die Nummerierung bei `JJ 000` des aktuellen Jahres. Auch bei vorhandenem Archiv bleibt die Vorlagennummer als Untergrenze berücksichtigt. PDF-Dateien werden bei der Nummernermittlung nicht berücksichtigt.
 
 #### Voraussetzungen für standardkonforme Rechnungen
 
@@ -225,7 +225,16 @@ Die Arbeitsdatei im AppData-Hauptverzeichnis heißt `tmp.xml`; sie wird für Erz
 
 Angenommene XML-Rechnungen und erfolgreich erzeugte PDFs liegen dauerhaft als `<Rechnungsnummer>.xml` beziehungsweise `<Rechnungsnummer>.pdf` im AppData-Hauptverzeichnis. Das Archiv ist appweit gemeinsam. Vorhandene PDFs werden nicht überschrieben; ein erneuter Speicherversuch unter demselben Namen wird abgelehnt. Bei einem PDF-Fehler bleibt die bereits angenommene XML im Archiv erhalten. Downloads erfordern eine Anmeldung; öffentliche Download-Links gibt es nicht.
 
-Bei nicht leerem Archiv zeigt die Zeile **Komponenten → Rechnungsarchiv** `bis JJ NNN` für die höchste archivierte Rechnungsnummer aus Dateinamen im Format `JJ NNN.xml`, oder „nicht ermittelbar“ für den Archivstatus. **Archiv leeren** löscht nach Bestätigung durch Eingabe von `ja` alle archivierten XML-Rechnungen und PDFs appweit. Entwürfe und Vorlagen bleiben erhalten. Die nächste Rechnungsnummer richtet sich dann wieder nach der aktiven Vorlage; ein bestehender Entwurf behält seine Nummer.
+Die Zeile **Komponenten → Rechnungsarchiv** zeigt `bis JJ NNN` für die höchste Nummer aus XML-Dateinamen im Format `JJ NNN.xml` und Nummernmarkierungen im Format `JJ NNN` ohne Erweiterung. PDF-Dateien zählen nicht mit. Ohne solche Dateien steht dort „leer“, bei einem Lesefehler „nicht ermittelbar“.
+
+Das aufklappbare Menü **Archiv bearbeiten...** ist auch bei leerem Archiv verfügbar:
+
+- **überspringe [Nummer]**: Eine Nummer exakt im Format `JJ NNN` eingeben und mit Enter oder durch Verlassen des Feldes übernehmen. Sie muss größer sein als jede vorhandene XML- oder Markierungsnummer. ShiRE legt dann eine leere Datei mit dieser Nummer ohne Erweiterung über die Nextcloud-Dateischnittstelle an; ein manueller Dateiscan ist nicht erforderlich. Bei falschem Format erscheint „unzulässiges Format“, bei gleicher oder kleinerer Nummer „Nummer zu klein“. In beiden Fällen bleibt das Archiv unverändert.
+- **Archiv leeren**: Löscht nach Bestätigung durch Eingabe von `ja` alle archivierten XML-Rechnungen, PDFs und Nummernmarkierungen (Dummys ohne Erweiterung) appweit. Entwürfe und Vorlagen bleiben erhalten. Die Anzeige lautet danach „leer“.
+
+Beispiel: Bei `26 126.xml` erzeugt die Eingabe `26 130` eine Markierung; die Anzeige lautet anschließend „bis 26 130“. Bei unverändertem Jahr und keiner höheren Vorlagennummer erhält der nächste neue Entwurf `26 131`. Bereits geöffnete Entwürfe behalten ihre Nummer. Markierungen erscheinen nicht in der Rechnungsauswahl der Nutzerseite. Die nächste Nummer berücksichtigt weiterhin die aktive Vorlage und die Jahreswechselregel, auch nach dem Leeren des Archivs.
+
+Die Bearbeitung verwendet die bestehende Admin- und CSRF-geschützte Route `/admin/pdf/settings`; eine neue Routenregistrierung oder Routencache-Aktualisierung ist nicht nötig. Prüfung und Dateierstellung laufen gemeinsam unter der Archivsperre.
 
 ### System-Mailversand
 

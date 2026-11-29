@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\ShiRE\Controller;
 
 use OCA\ShiRE\Service\InvoiceTemplateService;
+use OCA\ShiRE\Service\ArchiveStatusService;
 use OCA\ShiRE\Service\PdfDependencyService;
 use OCA\ShiRE\Service\OdtInvoiceRenderer;
 use OCP\AppFramework\Controller;
@@ -29,15 +30,35 @@ class PdfAdminController extends Controller {
             return $this->proof->locked(function () {
                 foreach ($this->appData->getFolder('/')->getDirectoryListing() as $file) {
                     if (str_ends_with($file->getName(), '.pdf')
-                        || preg_match('/^\d{2} \d{3}\.xml$/D', $file->getName()) === 1) {
+                        || preg_match('/^\d{2} \d{3}(?:\.xml)?$/D', $file->getName()) === 1) {
                         $file->delete();
                     }
                 }
-                return new JSONResponse(['success' => true]);
+                return new JSONResponse(['success' => true, 'archiveStatus' => (new ArchiveStatusService($this->appData))->summary()]);
             });
         } catch (\Throwable $e) {
             return new JSONResponse(['success' => false,
                 'error' => 'Archiv konnte nicht vollständig geleert werden. Bitte erneut versuchen.'], 500);
+        }
+    }
+
+    private function skipNumber(): JSONResponse {
+        $number = $this->request->getParam('number');
+        if (!is_string($number) || preg_match('/^\d{2} \d{3}$/D', $number) !== 1) {
+            return new JSONResponse(['success' => false, 'error' => 'unzulässiges Format'], 400);
+        }
+        try {
+            return $this->proof->locked(function () use ($number) {
+                $archive = new ArchiveStatusService($this->appData);
+                $highest = $archive->highestNumber();
+                if ($highest !== null && strcmp($number, $highest) <= 0) {
+                    return new JSONResponse(['success' => false, 'error' => 'Nummer zu klein'], 400);
+                }
+                $this->appData->getFolder('/')->newFile($number, '');
+                return new JSONResponse(['success' => true, 'archiveStatus' => 'bis ' . $number]);
+            });
+        } catch (\Throwable $e) {
+            return new JSONResponse(['success' => false, 'error' => 'Nummer konnte nicht übersprungen werden.'], 500);
         }
     }
 
@@ -50,6 +71,9 @@ class PdfAdminController extends Controller {
     public function saveSettings(): JSONResponse {
         // Use the established settings route even when Nextcloud still caches
         // the route list from before the discard action was introduced.
+        if ($this->request->getParam('action') === 'skip_number') {
+            return $this->skipNumber();
+        }
         if ($this->request->getParam('action') === 'clear_archive') {
             return $this->clearArchive();
         }

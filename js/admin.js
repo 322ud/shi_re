@@ -53,16 +53,36 @@
             clearArchive.disabled = true;
             result.textContent = 'Archiv wird geleert …';
             try {
-                await post('/admin/pdf/settings', {action: 'clear_archive', confirmation});
+                const data = await post('/admin/pdf/settings', {action: 'clear_archive', confirmation});
                 result.textContent = 'Archiv geleert.';
-                document.getElementById('myx-archive-status').textContent = 'leer';
-                root.querySelector('[data-check="archive"]').hidden = true;
+                document.getElementById('myx-archive-status').textContent = data.archiveStatus || 'leer';
             } catch (error) {
                 result.textContent = error.message;
             } finally {
                 clearArchive.disabled = false;
             }
         });
+        const skipNumber = document.getElementById('myx-skip-number');
+        async function saveSkippedNumber(event) {
+            event.preventDefault();
+            if (skipNumber.disabled || skipNumber.value === '') return;
+            const number = skipNumber.value;
+            const result = document.getElementById('myx-clear-archive-result');
+            skipNumber.disabled = true;
+            result.textContent = 'Wird gespeichert …';
+            try {
+                const data = await post('/admin/pdf/settings', {action: 'skip_number', number});
+                document.getElementById('myx-archive-status').textContent = data.archiveStatus;
+                result.textContent = 'Nummer ' + number + ' übersprungen. Bestehende Entwürfe behalten ihre Nummer.';
+                skipNumber.value = '';
+            } catch (error) {
+                result.textContent = error.message;
+            } finally {
+                skipNumber.disabled = false;
+            }
+        }
+        skipNumber.addEventListener('change', saveSkippedNumber);
+        document.getElementById('myx-skip-number-form').addEventListener('submit', saveSkippedNumber);
         function bindSwitch(id, path, key, onSaved = () => {}, toStoredValue = checked => checked) {
             const input = document.getElementById(id);
             input.addEventListener('change', async () => {

@@ -41,6 +41,7 @@ namespace {
     foreach (['InvoiceXmlService', 'DraftService', 'IncRamID', 'InvoiceReviewService', 'DomService'] as $class) require __DIR__ . '/../lib/Service/' . $class . '.php';
     require __DIR__ . '/../lib/Controller/PdfInvoiceController.php';
     require __DIR__ . '/../lib/Controller/PdfAdminController.php';
+    require __DIR__ . '/../lib/Service/ArchiveStatusService.php';
     require __DIR__ . '/../lib/Service/CancellationInvoiceService.php';
 
     function check(bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); }

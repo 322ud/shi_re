@@ -150,10 +150,15 @@ $rows = [
                 <td class="shire-help-cell"><?php $adminHelp(['libreoffice' => 'pdf-erzeugung-mit-libreoffice', 'mustang' => 'xml-einbindung-mit-mustangcli', 'verapdf' => 'pdf-prufung-mit-verapdf'][$key], $label); ?></td>
             </tr>
             <?php endforeach; ?>
-            <tr data-check="archive"<?php if (($_['archiveStatus'] ?? 'leer') === 'leer') { print_unescaped(' hidden'); } ?>>
+            <tr data-check="archive">
                 <th scope="row">Rechnungsarchiv</th>
                 <td id="myx-archive-status"><?php p($_['archiveStatus'] ?? 'leer'); ?></td>
-                <td><button id="myx-clear-archive" type="button">Archiv leeren</button></td>
+                <td><details id="myx-edit-archive"><summary>Archiv bearbeiten...</summary>
+                    <form id="myx-skip-number-form">
+                        <label for="myx-skip-number">überspringe </label><input id="myx-skip-number" name="number" type="text" placeholder="Nummer" aria-label="Nummer" autocomplete="off">
+                    </form>
+                    <button id="myx-clear-archive" type="button">Archiv leeren</button>
+                </details></td>
                 <td class="shire-help-cell"><?php $adminHelp('komponenten', 'Rechnungsarchiv'); ?></td>
             </tr>
             <tr>

@@ -9,15 +9,20 @@ use OCP\Files\NotFoundException;
 class ArchiveStatusService {
     public function __construct(private IAppData $appData) {}
 
-    public function summary(): string {
+    public function highestNumber(): ?string {
         $highest = null;
-        try {
-            foreach ($this->appData->getFolder('/')->getDirectoryListing() as $file) {
-                if (preg_match('/^(\d{2} \d{3})\.xml$/D', $file->getName(), $match)
-                    && ($highest === null || strcmp($match[1], $highest) > 0)) {
-                    $highest = $match[1];
-                }
+        foreach ($this->appData->getFolder('/')->getDirectoryListing() as $file) {
+            if (preg_match('/^(\d{2} \d{3})(?:\.xml)?$/D', $file->getName(), $match)
+                && ($highest === null || strcmp($match[1], $highest) > 0)) {
+                $highest = $match[1];
             }
+        }
+        return $highest;
+    }
+
+    public function summary(): string {
+        try {
+            $highest = $this->highestNumber();
         } catch (NotFoundException) {
             return 'leer';
         } catch (\Throwable) {

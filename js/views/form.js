@@ -115,7 +115,7 @@
             }
             const mail = document.getElementById('myx-root')?.dataset;
             if (mail?.invoiceMail === 'true' && mail.invoiceMailRecipient) {
-                steps.appendChild(NS.make('li', {}, 'meldet neue Rechnung per eMail an ' + mail.invoiceMailRecipient));
+                steps.appendChild(NS.make('li', {}, 'meldet neue Rechnung an ' + mail.invoiceMailRecipient));
             }
             createButton.setAttribute('aria-describedby', steps.id);
             actions.appendChild(steps);

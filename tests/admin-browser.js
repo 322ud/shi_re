@@ -34,6 +34,7 @@ const path = require('node:path');
             window.fetch = async (url, options) => {
                 calls.push({url, body: JSON.parse(options.body)});
                 return {ok: !window.fail, json: async () => ({success: !window.fail, error: 'Speichern fehlgeschlagen',
+                    archiveStatus: JSON.parse(options.body).action === 'skip_number' ? 'bis ' + JSON.parse(options.body).number : 'leer',
                     status: url === '/apps/shi_re/admin/validator/settings' ? {installed: '1.0', enabled: true, ...JSON.parse(options.body)} : url === '/apps/shi_re/validator/status' ? {installed: '1.2', enabled: true} : {enabled: true, checks: {templates: {ok: true, version: 'def456', detail: 'geprüft', files: {mapping: {name: 'eigenes-mapping.tsv', source: 'upload'}, odt: {name: 'eigene-vorlage.odt', source: 'upload'}, storno_mapping: {name: 'storno-mapping.tsv', source: 'upload'}, storno_odt: {name: 'storno-vorlage.odt', source: 'upload'}, xml: {name: 'meine-rechnung.xml', date: '13.11.2026 10:30 UTC'}}}, libreoffice: {ok: true, version: '24.2', detail: '/usr/bin/libreoffice'}}}})};
             };
         });
@@ -94,6 +95,7 @@ const path = require('node:path');
         await page.waitForFunction(() => [...document.querySelectorAll('.shire-document-image')].every(img => img.complete && img.naturalWidth > 0));
         assert.equal(await page.locator('.shire-document-image').first().getAttribute('src'), '/nextcloud/apps/shi_re/img/eingabemaske.png');
         assert.equal(await page.locator('#myx-archive-status').textContent(), 'bis 26 121');
+        await page.locator('#myx-edit-archive summary').click();
         for (const answer of [null, 'nein', 'JA', 'ja']) {
             const before = await page.evaluate(() => calls.length);
             page.once('dialog', dialog => answer === null ? dialog.dismiss() : dialog.accept(answer));
@@ -101,10 +103,23 @@ const path = require('node:path');
             assert.equal(await page.evaluate(() => calls.length), before + (answer === 'ja' ? 1 : 0));
         }
         assert.equal(await page.locator('#myx-archive-status').textContent(), 'leer');
-        assert.equal(await page.locator('[data-check=archive]').isVisible(), false);
+        assert.equal(await page.locator('[data-check=archive]').isVisible(), true);
         assert.deepEqual(await page.evaluate(() => calls.at(-1)), {
             url: '/apps/shi_re/admin/pdf/settings', body: {action: 'clear_archive', confirmation: 'ja'},
         });
+        await page.locator('#myx-skip-number').fill('26 130');
+        await page.locator('#myx-skip-number').press('Enter');
+        await page.waitForFunction(() => !document.getElementById('myx-skip-number').disabled);
+        assert.equal(await page.locator('#myx-archive-status').textContent(), 'bis 26 130');
+        assert.deepEqual(await page.evaluate(() => calls.at(-1).body), {action: 'skip_number', number: '26 130'});
+        assert.equal(await page.locator('#myx-skip-number').inputValue(), '');
+        await page.evaluate(() => { window.fail = true; });
+        await page.locator('#myx-skip-number').fill('26 120');
+        await page.locator('#myx-skip-number').blur();
+        await page.waitForFunction(() => !document.getElementById('myx-skip-number').disabled);
+        assert.equal(await page.locator('#myx-archive-status').textContent(), 'bis 26 130');
+        assert.equal(await page.locator('#myx-clear-archive-result').textContent(), 'Speichern fehlgeschlagen');
+        await page.evaluate(() => { window.fail = false; });
         assert.deepEqual(await page.locator('[data-setting] > th').allTextContents(),
             ['eigene Vorlagen', 'XML-Validierung', 'PDF-Erzeugung', 'XML-Einbindung', 'PDF-Prüfung', 'INValidator', 'Meldungsbereich', 'Button „Entwurf löschen“']);
         assert.deepEqual(await page.locator('section[aria-labelledby="shire-settings-title"] h4').allTextContents(), ['Rechnungserzeugung', 'Nutzeroberfläche']);
