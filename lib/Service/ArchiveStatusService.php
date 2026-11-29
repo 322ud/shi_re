@@ -13,7 +13,7 @@ class ArchiveStatusService {
         $highest = null;
         try {
             foreach ($this->appData->getFolder('/')->getDirectoryListing() as $file) {
-                if (preg_match('/^(\d{2} \d{3})\.(?:xml|pdf)$/D', $file->getName(), $match)
+                if (preg_match('/^(\d{2} \d{3})\.xml$/D', $file->getName(), $match)
                     && ($highest === null || strcmp($match[1], $highest) > 0)) {
                     $highest = $match[1];
                 }

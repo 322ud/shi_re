@@ -26,7 +26,8 @@ namespace {
         [['draft.xml', 'tmp.xml', 'legacy.pdf'], 'leer'],
         [['26 009.xml', '25 999.pdf', '26 101.pdf', '26 101.xml', '26 010.xml', '99 999.xml.bak'], 'bis 26 101'],
         [['26 500.xml'], 'bis 26 500'],
-        [['26 501.pdf'], 'bis 26 501'],
+        [['26 501.pdf'], 'leer'],
+        [['26 500.xml', '26 501.pdf', '26 999', 'tmp.xml'], 'bis 26 500'],
     ] as [$names, $expected]) {
         $storage->names = $names;
         if ($service->summary() !== $expected) throw new \RuntimeException('Incorrect archive summary');
@@ -35,5 +36,5 @@ namespace {
     if ($service->summary() !== 'leer') throw new \RuntimeException('Missing archive');
     $storage->error = new \RuntimeException('Storage unavailable');
     if ($service->summary() !== 'nicht ermittelbar') throw new \RuntimeException('Storage failure hidden');
-    echo "Archive status passed: highest number, XML/PDF, drafts, empty archive, storage errors.\n";
+    echo "Archive status passed: highest XML number, ignored PDFs and extensionless files, drafts, empty archive, storage errors.\n";
 }

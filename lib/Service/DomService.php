@@ -33,14 +33,14 @@ class DomService {
 
     /**
      * Berechnet die nächste Nummer aus der höchsten Nummer der aktiven Vorlage
-     * und der archivierten XML-/PDF-Dateinamen in AppData.
+     * und der archivierten XML-Dateinamen in AppData.
      */
     public function nextInvoiceNumber(): string {
         $dom = $this->loadTemplate();
         $latest = IncRamID::get($dom);
         $folder = $this->appData->getFolder('/');
         foreach ($folder->getDirectoryListing() as $file) {
-            if (preg_match('/^(\d{2} \d{3})\.(xml|pdf)$/D', $file->getName(), $matches)) {
+            if (preg_match('/^(\d{2} \d{3})\.xml$/D', $file->getName(), $matches)) {
                 $latest = max($latest, $matches[1]);
             }
         }

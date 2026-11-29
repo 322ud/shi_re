@@ -35,10 +35,6 @@
             )
         );
 
-        if (!archived && document.getElementById('myx-root')?.dataset.invoiceMail === 'true') {
-            input.appendChild(NS.make('p', {}, 'Nach der Archivierung wird automatisch eine System-Mail versendet.'));
-        }
-
         // Recipient data belongs to an invoice, not to the browser user's address profile.
         const form = NS.make('form', { id: 'myx-invoice-form', autocomplete: 'off' });
         form.addEventListener('input', NS.recalculate);
@@ -116,6 +112,10 @@
                 if (NS.state.pdfStatus.pdfaVerification) {
                     steps.appendChild(NS.make('li', {}, 'prüft die PDF-Rechnung auf den Standard PDF/A-3'));
                 }
+            }
+            const mail = document.getElementById('myx-root')?.dataset;
+            if (mail?.invoiceMail === 'true' && mail.invoiceMailRecipient) {
+                steps.appendChild(NS.make('li', {}, 'meldet neue Rechnung per eMail an ' + mail.invoiceMailRecipient));
             }
             createButton.setAttribute('aria-describedby', steps.id);
             actions.appendChild(steps);

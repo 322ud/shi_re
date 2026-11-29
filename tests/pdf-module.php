@@ -640,11 +640,11 @@ namespace {
     $domService = new \OCA\ShiRE\Service\DomService('shi_re', $logger, $storage, $apps, $templates);
     check($domService->nextInvoiceNumber() === '26 201', 'Number advances from archive after temporary XML deletion');
     $storage->files['26 202.pdf'] = '%PDF archived';
-    check($domService->nextInvoiceNumber() === '26 203', 'Archived PDF also reserves its number');
+    check($domService->nextInvoiceNumber() === '26 201', 'Archived PDF does not reserve its number');
     $storage->files['tmp.xml'] = str_replace('26 200', '26 250', $bundle['xml']);
-    check($domService->nextInvoiceNumber() === '26 203', 'Unaccepted work XML does not advance archived number');
-    unset($storage->files['26 200.xml'], $storage->files['26 202.pdf']);
-    check($domService->nextInvoiceNumber() === '26 001', 'Without archives, template number advances and work XML is ignored');
+    check($domService->nextInvoiceNumber() === '26 201', 'Unaccepted work XML does not advance archived number');
+    unset($storage->files['26 200.xml']);
+    check($domService->nextInvoiceNumber() === '26 001', 'Without archived XML, template number advances; PDF and work XML are ignored');
     $adminRequest = new class implements \OCP\IRequest {
         public function getParam($key) { return $key === 'action' ? 'discard_templates' : null; }
     };
