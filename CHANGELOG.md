@@ -1,5 +1,26 @@
 # Änderungsprotokoll
 
+## 0.5.5
+
+- Optionale E-Mail-Benachrichtigung nach der Archivierung einer neuen XML-Rechnung oder Storno-Rechnung, mit administrativ einstellbarer Empfängeradresse. Die Oberfläche zeigt den vorgesehenen Versand und dessen Ergebnis an.
+- Rechnungsdownloads erfolgen auf Wunsch über „XML speichern“ beziehungsweise „PDF speichern“ statt automatisch. Die PDF-Vorschau wird durch eine angepasste Content-Security-Policy ermöglicht.
+- MustangCLI und veraPDF werden in ihren Standardverzeichnissen automatisch gesucht; bei mehreren Installationen wird die höchste Version ausgewählt. Administration und Meldungsbereich zeigen die ausgewählten Versionen beziehungsweise die Nichtverfügbarkeit an.
+- Eigene Vorlagen können auch bei zuvor deaktivierter Vorlagenoption installiert werden und werden nach erfolgreichem Upload und erfolgreicher Prüfung automatisch aktiviert.
+- Bei deaktivierter XML-Validierung bleibt INValidator in der Nextcloud-Navigation sichtbar. Die zuvor gewählte Einstellung zum Ausblenden bleibt für eine erneute Aktivierung gespeichert.
+- Unter „Archiv bearbeiten…“ können Administratoren Rechnungsnummern durch Nummernmarkierungen (Dummys) gezielt überspringen. Markierungen werden bei der nächsten Rechnungsnummer berücksichtigt, erscheinen aber nicht in der Rechnungsauswahl.
+- Rechnungsnummerierung und Archivstatus berücksichtigen XML-Rechnungen und Nummernmarkierungen; „Archiv leeren“ entfernt auch die Markierungen und aktualisiert die Statusanzeige.
+- Administrationsoberfläche und Dokumentation für Werkzeugauswahl, Mailversand und Archivbearbeitung ergänzt.
+
+### Aktualisierung
+
+Das reguläre Nextcloud-App-Update durchführen, die App-Seite neu laden und in der
+Administration „Systemprüfung wiederholen“ wählen. Bestehende Routen werden
+weiterverwendet; eine zusätzliche Routencache-Aktualisierung ist nicht erforderlich.
+Für abweichende MustangCLI-Pfade den bisherigen Konfigurationsschlüssel
+`shi_re_mustang_jar` durch `shi_re_mustang` ersetzen. Ohne eigene Pfadangaben werden
+`/opt/mustang` und `/opt/verapdf` durchsucht. Einzelheiten stehen in der
+[Administrationsanleitung](docs/admin.md).
+
 ## 0.5.4
 
 - Entwurfszugriffe verwenden ausschließlich die bereits vorhandene gemeinsame Nextcloud-Sperre für Rechnungen und Validator-Updates. Die zusätzliche Temp-Datei `shi_re_draft.lock`, deren Öffnen bei ungeeigneten Dateirechten scheiterte, entfällt.

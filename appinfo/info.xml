@@ -13,6 +13,7 @@ XML-Rechnung.
 Optional:
 
 - validiert ShiRE die XML-Rechnung anhand eines XRechnung-Szenarios,
+- meldet ShiRE eine neu erzeugte XML-Rechnung per eMail,
 - erzeugt ShiRE anhand einer ODT-Vorlage eine PDF-Rechnung,
 - bindet ShiRE die XML-Rechnung in die PDF-Rechnung ein und
 - prüft ShiRE auf den Standard PDF/A.
@@ -38,7 +39,7 @@ der Inbegriff des Zugpferds. Der Name ShiRE spielt damit auf das Rechnungsformat
     <screenshot>https://raw.githubusercontent.com/322ud/shi_re/main/img/eingabemaske.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/322ud/shi_re/main/img/rechnung.png</screenshot>
     <website>https://github.com/322ud/shi_re#readme</website>
-    <version>0.5.4</version>
+    <version>0.5.5</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Frank Busse</author>
     <namespace>ShiRE</namespace>
