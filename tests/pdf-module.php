@@ -643,7 +643,20 @@ namespace {
     check($domService->nextInvoiceNumber() === '26 201', 'Archived PDF does not reserve its number');
     $storage->files['tmp.xml'] = str_replace('26 200', '26 250', $bundle['xml']);
     check($domService->nextInvoiceNumber() === '26 201', 'Unaccepted work XML does not advance archived number');
+    $storage->files['26 150'] = '';
+    check($domService->nextInvoiceNumber() === '26 201', 'Lower marker does not override archived XML');
+    $storage->files['26 250'] = '';
+    check($domService->nextInvoiceNumber() === '26 251', 'Empty extensionless marker skips a number range');
+    $storage->files['26 250'] = 'Content is irrelevant';
+    check($domService->nextInvoiceNumber() === '26 251', 'Only marker filename determines the reserved number');
+    foreach (['26 999.txt', '26 999.xml.bak', '26 999.', '26 999 ', '26 9999', '26-999'] as $ignored) {
+        $storage->files[$ignored] = '';
+    }
+    check($domService->nextInvoiceNumber() === '26 251', 'Malformed markers and other extensions are ignored');
+    check(!in_array('26 250', array_column($controller->invoices()->data['invoices'], 'filename'), true), 'Marker is excluded from archive listing');
     unset($storage->files['26 200.xml']);
+    check($domService->nextInvoiceNumber() === '26 251', 'Marker also applies without archived XML');
+    unset($storage->files['26 150'], $storage->files['26 250']);
     check($domService->nextInvoiceNumber() === '26 001', 'Without archived XML, template number advances; PDF and work XML are ignored');
     $adminRequest = new class implements \OCP\IRequest {
         public function getParam($key) { return $key === 'action' ? 'discard_templates' : null; }
