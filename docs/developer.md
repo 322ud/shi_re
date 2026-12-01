@@ -72,7 +72,7 @@ Folgende Prüfungen waren erfolgreich:
 
 - Installation und Aktivierung des gebauten Pakets über `occ`.
 - Authentifizierter Browserzugriff auf die App und Administrationsseite.
-- Entwurf, XML-Erzeugung als `tmp.xml`, Annahme, Archivabruf und Abbruch mit Bereinigung der Arbeitsdateien.
+- Entwurf und XML-Erzeugung in derselben `draft.xml`, Validierung, Annahme durch Umbenennung in `<Rechnungsnummer>.xml`, Archivabruf und Abbruch mit Bereinigung der Arbeitsdateien. Hashprüfung und Validierungsnachweis bleiben erhalten. Die Umbenennung verwendet `IRootFolder`/`Node::move` im ShiRE-AppData-Ordner.
 - XML-only-Betrieb ohne Validator sowie echte KoSIT-Validierung von Rechnung und Storno (Typ 384) mit INValidator 1.0.1, KoSIT 1.6.2 und XRechnung-Konfiguration vom 31. Januar 2026.
 - PDF-Erzeugung für Rechnung und Storno mit LibreOffice und MustangCLI 2.26.0; Download als PDF sowie die im Erzeugungsablauf enthaltenen XML- und Mustang-Prüfungen.
 - Archivierte XML war bytegleich mit der zuvor heruntergeladenen Arbeits-XML.
@@ -172,3 +172,18 @@ Die eingebettete README und die Anleitungen verwenden die bestehende GET-Route `
 Die separate Dokumentationsseite verwendet Nextclouds Basislayout (`RENDER_AS_BASE`) ohne Kopfzeile, Suchleiste und App-Navigation. Das nur dort geladene Stylesheet `readme-page.css` nutzt die Fensterhöhe für den Viewer. Die eingebettete README in den Administrationseinstellungen behält ihr bisheriges Layout. Authentifizierung und Dokumentauswahl bleiben unverändert.
 
 Für diese Anpassung sind keine neuen Routen und keine Routencache-Aktualisierung erforderlich. Beim Ausrollen die geänderten Controller-, Template-, CSS- und JavaScript-Dateien sowie die Dokumentation übernehmen und die Administrationsseite neu laden. Der lokale Browsertest prüft die Linkauflösung mit einem simulierten Text-Editor; eine authentifizierte Prüfung in einer laufenden Nextcloud steht noch aus.
+
+### Archivierung von draft.xml
+
+`InvoiceArchiveService` löst den virtuellen Pfad `appdata_<instanceid>/shi_re`
+über `IRootFolder` auf und verschiebt die Datei innerhalb dieses Ordners.
+Die gemeinsame Rechnungssperre umfasst Inhaltsprüfung, Prüfung auf vorhandene
+Archivdateien und Umbenennung. Erst nach erfolgreicher Umbenennung wird die
+Mailbenachrichtigung ausgelöst. Bei einem Fehler beim Verschieben bleiben Entwurf
+und Validierungsnachweis erhalten.
+
+API-Grundlage: [Nextcloud AppData-Pfadbildung](https://github.com/nextcloud/server/blob/master/lib/private/Files/AppData/AppData.php)
+und [Node::move](https://github.com/nextcloud/server/blob/master/lib/public/Files/Node.php).
+Die automatisierten Tests simulieren Nextcloud-Dateizugriffe. Ein Integrationstest
+in einer laufenden Nextcloud-Installation (Datei-ID vor/nach Umbenennung,
+Archivinhalt, Entfernung von `draft.xml`, Mailversand) steht noch aus.

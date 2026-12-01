@@ -102,7 +102,8 @@ final class DraftService {
         $this->withLock(function () use ($windowId) {
             $this->requireActiveUnlocked($windowId);
             $folder = $this->appData->getFolder('/');
-            foreach ([AppFiles::DraftXmlFile, AppFiles::XmlWorkFile] as $name) {
+            // Also clean up work files left by versions using a separate tmp.xml.
+            foreach ([AppFiles::DraftXmlFile, 'tmp.xml'] as $name) {
                 if ($folder->fileExists($name)) $folder->getFile($name)->delete();
             }
             $this->proof->clear();

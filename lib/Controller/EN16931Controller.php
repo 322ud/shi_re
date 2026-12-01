@@ -40,7 +40,7 @@ class EN16931Controller extends Controller {
      * Erwartet windowId aus main.js. Die Nummer wird nur reserviert und in
      * draft.json gespeichert. Die EN16931-XML-Arbeitskopie wird initialisiert,
      * bereinigt und für die Datenerfassung vorbereitet.
-     * Die EN16931-XML-Datei selbst wird noch nicht gespeichert.
+     * Die vorbereitete XML wird als draft.xml gespeichert und später ergänzt.
      */
     #[NoAdminRequired]
     #[Route(Route::TYPE_FRONTPAGE, verb: 'POST', url: '/en16931/draft')]
@@ -194,16 +194,15 @@ class EN16931Controller extends Controller {
 
                 $this->progress?->finish('Rechnungsdaten auf Pflichtfelder und zulässige Werte geprüft.');
                 $this->progress?->start('XML-Rechnung wird erstellt …');
-                $this->domService->saveDom($dom, AppFiles::XmlWorkFile);
+                $this->draftXmlService->save($dom);
                 $this->progress?->finish('XML-Rechnung erstellt: Rechnungsnummer ' . $draft['ramID'] . '.');
 
-                $this->draftXmlService->delete();
                 // Keep ownership until the user accepts or discards the reviewed XML.
 
                 return new JSONResponse([
                     'success' => true,
                     'draft' => $this->publicDraftData($draft),
-                    'xmlInvoiceFile' => AppFiles::XmlWorkFile,
+                    'xmlInvoiceFile' => AppFiles::DraftXmlFile,
                     'xmlHash' => hash('sha256', $dom->saveXML()),
                     'ramID' => IncRamID::get($dom),
                 ]);

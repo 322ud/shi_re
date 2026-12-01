@@ -46,13 +46,13 @@ class XmlValidationController extends Controller {
                 $this->proof->clear();
                 $folder = $this->appData->getFolder('/');
 
-                if (!$folder->fileExists(AppFiles::XmlWorkFile)) {
+                if (!$folder->fileExists(AppFiles::DraftXmlFile)) {
                     throw new \RuntimeException(
-                        'XML-Datei ' . AppFiles::XmlWorkFile . ' wurde nicht gefunden.'
+                        'XML-Datei ' . AppFiles::DraftXmlFile . ' wurde nicht gefunden.'
                     );
                 }
 
-                $xml = $folder->getFile(AppFiles::XmlWorkFile)->getContent();
+                $xml = $folder->getFile(AppFiles::DraftXmlFile)->getContent();
                 if (!$this->validatorService->isActive()) {
                     $this->progress?->finish('XML-Prüfung übersprungen: INValidator nicht aktiv.');
                     return new JSONResponse([
@@ -97,7 +97,7 @@ class XmlValidationController extends Controller {
             return $this->proof->locked(function () {
                 $windowId = (string)$this->request->getParam('windowId');
                 $this->drafts->requireActive($windowId);
-                $xml = $this->appData->getFolder('/')->getFile(AppFiles::XmlWorkFile)->getContent();
+                $xml = $this->appData->getFolder('/')->getFile(AppFiles::DraftXmlFile)->getContent();
                 $expectedHash = $this->request->getParam('xmlHash');
                 if (!is_string($expectedHash) || !hash_equals(hash('sha256', $xml), $expectedHash)) {
                     return new JSONResponse([
@@ -106,7 +106,7 @@ class XmlValidationController extends Controller {
                     ], 409);
                 }
                 $this->proof->requireProof($xml, (string)$this->request->getParam('validationToken'), $windowId, 'review');
-                return new DataDownloadResponse($xml, AppFiles::XmlWorkFile, 'application/xml; charset=UTF-8', 200, [
+                return new DataDownloadResponse($xml, AppFiles::DraftXmlFile, 'application/xml; charset=UTF-8', 200, [
                     'Cache-Control' => 'no-store',
                     'X-Content-Type-Options' => 'nosniff',
                 ]);

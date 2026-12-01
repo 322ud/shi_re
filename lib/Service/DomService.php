@@ -78,8 +78,7 @@ class DomService {
 
     /**
      * Schreibt den aktuell geladenen DOM zurück nach AppData.
-     * Im aktuellen Ablauf wird diese Methode erst nach erfolgreichem Aufbau
-     * der XML-Rechnung in createXmlInvoice() aufgerufen.
+     * Ziel ist dieselbe draft.xml wie bei Erzeugung und Validierung.
      */
     public function save(): void {
         $xml = $this->load()->saveXML();
@@ -89,7 +88,7 @@ class DomService {
         }
 
         $folder = $this->appData->getFolder('/');
-        $fileName = AppFiles::XmlWorkFile;
+        $fileName = AppFiles::DraftXmlFile;
 
         if ($folder->fileExists($fileName)) {
             $folder->getFile($fileName)->putContent($xml);
@@ -139,8 +138,7 @@ class DomService {
     * die Persistierung eines bereits aufgebauten DOMDocument.
     *
     * Verwendet für:
-    * - draft.xml (vorbereiteter Entwurfszustand)
-    * - tmp.xml (fertige Rechnung)
+    * - draft.xml (Entwurf und vollständige Rechnung zur Prüfung)
     *
     * Der Aufrufer entscheidet:
     * - welche XML gespeichert wird
@@ -170,7 +168,7 @@ class DomService {
      */
     private function readOrCreateXml(): string {
         $folder = $this->appData->getFolder('/');
-        $fileName = AppFiles::XmlWorkFile;
+        $fileName = AppFiles::DraftXmlFile;
 
         if ($folder->fileExists($fileName)) {
             return $folder->getFile($fileName)->getContent();

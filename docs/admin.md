@@ -221,7 +221,9 @@ Unter **Komponenten** wird der mit einer automatischen Systemprüfung ermittelte
 
 LibreOffice verwendet ein eigenes Profil pro Vorgang. Dateien liegen in privaten, von Nextcloud verwalteten temporären Verzeichnissen; sie werden bei Erfolg und Fehler sofort gelöscht. Bei einem harten Prozessabbruch greift Nextclouds Tempbereinigung.
 
-Die Arbeitsdatei im AppData-Hauptverzeichnis heißt `tmp.xml`; sie wird für Erzeugung, Validierung und Arbeits-XML-Download verwendet und nach Annahme oder Abbruch zusammen mit den Entwurfsdaten entfernt.
+Die Datei `draft.xml` im AppData-Hauptverzeichnis enthält zunächst die vorbereitete Rechnungsvorlage. Bei der XML-Erzeugung werden die Formulardaten in dieser Datei ergänzt. Dieselbe Datei wird validiert und für den Arbeits-XML-Download verwendet. Bei Annahme wird sie unter der gemeinsamen Rechnungssperre in `<Rechnungsnummer>.xml` umbenannt; bei Verwerfen wird sie gelöscht. Hash und Validierungsnachweis stellen sicher, dass der archivierte Inhalt dem geprüften Stand entspricht.
+
+Updates nur ohne laufende Rechnungsstellung durchführen und anschließend die App-Seite neu laden. Die Routen bleiben unverändert.
 
 Angenommene XML-Rechnungen und erfolgreich erzeugte PDFs liegen dauerhaft als `<Rechnungsnummer>.xml` beziehungsweise `<Rechnungsnummer>.pdf` im AppData-Hauptverzeichnis. Das Archiv ist appweit gemeinsam. Vorhandene PDFs werden nicht überschrieben; ein erneuter Speicherversuch unter demselben Namen wird abgelehnt. Bei einem PDF-Fehler bleibt die bereits angenommene XML im Archiv erhalten. Downloads erfordern eine Anmeldung; öffentliche Download-Links gibt es nicht.
 

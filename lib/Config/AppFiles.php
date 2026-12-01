@@ -9,16 +9,13 @@ final class AppFiles {
     public const XmlTemplate = 'XRechnung.xml';
     public const OdtTemplate = 'XRechnung.odt';
 
-    // Temporäre Prüf-XML in AppData; nach Annahme oder Verwerfen löschen.
-    // Angenommene Rechnungen liegen separat als <Rechnungsnummer>.xml/.pdf vor.
-    public const XmlWorkFile = 'tmp.xml';
     public const PdfWorkFile = 'X-Rechnung.pdf';
 
     // Persistenter Entwurfszustand in AppData. Enthält ramID, windowId,
     // createdAt und lastSeenAt.
     public const DraftFile = 'draft.json';
 
-    // Persistente Rechnungsvorlage in Appdata. Neue Rechnungnummer und
-    // reduziert auf einen Rechnungsposten
+    // Entwurf und anschließend vollständige Prüf-XML in AppData.
+    // Bei Annahme in <Rechnungsnummer>.xml umbenennen, bei Verwerfen löschen.
     public const DraftXmlFile = 'draft.xml';
 }

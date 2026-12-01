@@ -3,7 +3,7 @@
 declare(strict_types=1);
 namespace OCP { interface IConfig {} interface ITempManager {} interface IRequest {} }
 namespace OCP\App { interface IAppManager {} }
-namespace OCP\Files { interface IAppData {} class NotFoundException extends \RuntimeException {} }
+namespace OCP\Files { interface IAppData {} interface IRootFolder {} class NotFoundException extends \RuntimeException {} }
 namespace OCP\AppFramework {
     class App { public function __construct(public string $appId) {} }
     class Controller { public function __construct($name, protected $request) {} }
@@ -38,8 +38,9 @@ namespace {
         require __DIR__ . '/../lib/Service/' . $class . '.php';
     }
     require __DIR__ . '/../lib/Config/AppFiles.php';
-    foreach (['InvoiceXmlService', 'DraftService', 'IncRamID', 'InvoiceReviewService', 'DomService'] as $class) require __DIR__ . '/../lib/Service/' . $class . '.php';
+    foreach (['InvoiceXmlService', 'DraftService', 'IncRamID', 'InvoiceReviewService', 'InvoiceArchiveService', 'DraftXmlService', 'DomService'] as $class) require __DIR__ . '/../lib/Service/' . $class . '.php';
     require __DIR__ . '/../lib/Controller/PdfInvoiceController.php';
+    require __DIR__ . '/../lib/Controller/EN16931Controller.php';
     require __DIR__ . '/../lib/Controller/PdfAdminController.php';
     require __DIR__ . '/../lib/Service/ArchiveStatusService.php';
     require __DIR__ . '/../lib/Service/CancellationInvoiceService.php';
@@ -148,6 +149,36 @@ namespace {
             };
         }
     };
+    $archiveRoot = new class($storage) implements \OCP\Files\IRootFolder {
+        public bool $failMove = false;
+        public int $moves = 0;
+        public function __construct(private object $storage) {}
+        public function get(string $path): object {
+            check($path === 'appdata_testinstance/shi_re', 'Archive uses configured AppData path');
+            return new class($this->storage, $this) {
+                public function __construct(private object $storage, private object $root) {}
+                public function getPath(): string { return '/appdata_testinstance/shi_re'; }
+                public function nodeExists(string $name): bool { return isset($this->storage->files[$name]); }
+                public function get(string $name): object {
+                    check($name === 'draft.xml' && isset($this->storage->files[$name]), 'Move existing draft');
+                    return new class($this->storage, $this->root, $name) {
+                        public function __construct(private object $storage, private object $root, private string $name) {}
+                        public function move(string $path): void {
+                            if ($this->root->failMove) throw new RuntimeException('move failed');
+                            check(dirname($path) === '/appdata_testinstance/shi_re', 'Move stays in AppData');
+                            $target = basename($path);
+                            check(!isset($this->storage->files[$target]), 'Move cannot overwrite archive');
+                            $this->storage->files[$target] = $this->storage->files[$this->name];
+                            unset($this->storage->files[$this->name]);
+                            $this->root->moves++;
+                        }
+                    };
+                }
+            };
+        }
+    };
+    $config->system['instanceid'] = 'testinstance';
+    $archive = new \OCA\ShiRE\Service\InvoiceArchiveService($archiveRoot, $config);
     $apps = new class implements \OCP\App\IAppManager { public function getAppPath($id): string { return dirname(__DIR__); } };
     // Template-only checks need PDF mode, but never invoke LibreOffice.
     // Use a known executable so these checks also run on CI without PDF tools.
@@ -516,10 +547,10 @@ namespace {
         $request->params['windowId'] = 'window';
     };
     $controller = new \OCA\ShiRE\Controller\PdfInvoiceController('shi_re', $request, $storage, $proof, $fakeDependencies, $templates, $pdf, $logger, $locking, $users, $progress);
-    $storage->files['tmp.xml'] = $bundle['xml'];
+    $storage->files['draft.xml'] = $bundle['xml'];
     check($controller->download()->status === 400 && $validator->calls === 0, 'Temporary XML cannot generate PDF');
     $storage->files['26 200.xml'] = $bundle['xml'];
-    $storage->files['tmp.xml'] = '<unrelated-temporary-xml/>';
+    $storage->files['draft.xml'] = '<unrelated-temporary-xml/>';
     $request->params = ['filename' => '26 200.xml', 'xmlHash' => hash('sha256', $bundle['xml']), 'templateVersion' => $saved['version']];
     check($controller->download()->status === 409, 'Archive alone does not authorize PDF');
     $authorizePdf($bundle['xml']);
@@ -561,7 +592,7 @@ namespace {
     $unsupportedResponse = $controller->download();
     check($unsupportedResponse->status === 422 && $unsupportedResponse->data['error'] === $unsupportedMessage,
         'Unsupported TypeCode message returned to browser');
-    $storage->files['tmp.xml'] = $bundle['xml'];
+    $storage->files['draft.xml'] = $bundle['xml'];
     $storage->files['26 200.xml'] = $bundle['xml'];
     $request->params['xmlHash'] = hash('sha256', $bundle['xml']);
     $validator->valid = false;
@@ -571,9 +602,9 @@ namespace {
     $validator->active = false;
     $storage->files = [];
     $unvalidatedDrafts = new \OCA\ShiRE\Service\DraftService($storage, $proof);
-    $unvalidatedReview = new \OCA\ShiRE\Service\InvoiceReviewService($storage, $unvalidatedDrafts, $proof);
+    $unvalidatedReview = new \OCA\ShiRE\Service\InvoiceReviewService($storage, $unvalidatedDrafts, $proof, $archive);
     $unvalidatedDrafts->create('window', '26 200');
-    $storage->files['tmp.xml'] = $bundle['xml'];
+    $storage->files['draft.xml'] = $bundle['xml'];
     $unvalidatedToken = $proof->remember($bundle['xml'], 'window', [], false);
     $unvalidatedReview->finish('window', hash('sha256', $bundle['xml']), true, $unvalidatedToken, true);
     $request->params = ['filename' => '26 200.xml', 'xmlHash' => hash('sha256', $bundle['xml']),
@@ -589,10 +620,9 @@ namespace {
     $storage->files = [];
     $drafts = new \OCA\ShiRE\Service\DraftService($storage, $proof);
     $mail = new \OCA\ShiRE\Service\InvoiceMailService();
-    $review = new \OCA\ShiRE\Service\InvoiceReviewService($storage, $drafts, $proof, $mail);
+    $review = new \OCA\ShiRE\Service\InvoiceReviewService($storage, $drafts, $proof, $archive, $mail);
     $drafts->create('window', '26 200');
-    $storage->files['tmp.xml'] = $bundle['xml'];
-    $storage->files['draft.xml'] = 'temporary';
+    $storage->files['draft.xml'] = $bundle['xml'];
     $hash = hash('sha256', $bundle['xml']);
     rejects(fn () => $review->finish('other-window', $hash, true));
     rejects(fn () => $review->finish('window', 'stale', true), 'geändert');
@@ -603,17 +633,28 @@ namespace {
     check($storage->files === [], 'Discard removes all temporary invoice data without archiving');
     $validator->valid = true;
     $drafts->create('window', '26 200');
-    $storage->files['tmp.xml'] = $bundle['xml'];
+    $storage->files['draft.xml'] = $bundle['xml'];
     $token = $proof->remember($bundle['xml'], 'window', $validator->versions());
     $users->uid = 'bob';
     rejects(fn () => $review->finish('window', $hash, true, $token), 'Validierungsnachweis');
     $users->uid = 'alice';
     rejects(fn () => $review->finish('window', $hash, true, 'wrong'), 'Validierungsnachweis');
+    $storage->files['draft.xml'] .= ' ';
+    rejects(fn () => $review->finish('window', $hash, true, $token), 'geändert');
+    rejects(fn () => $review->finish('window', hash('sha256', $storage->files['draft.xml']), true, $token), 'Validierungsnachweis');
+    $storage->files['draft.xml'] = $bundle['xml'];
+    $archiveRoot->failMove = true;
+    rejects(fn () => $review->finish('window', $hash, true, $token), 'move failed');
+    check(isset($storage->files['draft.xml'], $storage->files['draft.json'])
+        && !isset($storage->files['26 200.xml']) && $mail->sent === [], 'Failed move retains draft and sends no mail');
+    $archiveRoot->failMove = false;
+    $movesBefore = $archiveRoot->moves;
     check($review->finish('window', $hash, true, $token) === '26 200.xml', 'Explicit acceptance archives XML');
+    check($archiveRoot->moves === $movesBefore + 1, 'Acceptance renames draft through Nextcloud API');
     check($mail->sent === [$bundle['xml']], 'Only accepted new XML triggers mail');
     check($storage->files === ['26 200.xml' => $bundle['xml']], 'Only exact accepted XML remains');
     $drafts->create('window', '26 200');
-    $storage->files['tmp.xml'] = $bundle['xml'];
+    $storage->files['draft.xml'] = $bundle['xml'];
     $token = $proof->remember($bundle['xml'], 'window', $validator->versions());
     rejects(fn () => $review->finish('window', $hash, true, $token), 'überschrieben');
     check($storage->files['26 200.xml'] === $bundle['xml'], 'Accepted XML never overwritten');
@@ -621,7 +662,7 @@ namespace {
     check(count($mail->sent) === 1, 'Duplicates and discarded drafts do not trigger mail');
     $drafts->create('window', '26 201');
     $nextXml = str_replace('26 200', '26 201', $bundle['xml']);
-    $storage->files['tmp.xml'] = $nextXml;
+    $storage->files['draft.xml'] = $nextXml;
     $token = $proof->remember($nextXml, 'window', $validator->versions());
     $review->finish('window', hash('sha256', $nextXml), true, $token, true);
     check($mail->sent === [$bundle['xml'], $nextXml], 'PDF flow sends once when XML is archived');
@@ -630,6 +671,7 @@ namespace {
     $drafts->create('window', '26 202');
     rejects(fn () => $proof->requireProof($nextXml, $token, 'window', 'pdf', '26 201.xml'));
     $storage->files['draft.xml'] = '<draft/>';
+    $storage->files['tmp.xml'] = '<legacy/>';
     $beforeForeignCancel = $storage->files;
     rejects(fn () => $drafts->cancel('other-window'));
     check($storage->files === $beforeForeignCancel, 'Other window cannot discard the active draft');
@@ -642,7 +684,7 @@ namespace {
     check($domService->nextInvoiceNumber() === '26 201', 'Number advances from archive after temporary XML deletion');
     $storage->files['26 202.pdf'] = '%PDF archived';
     check($domService->nextInvoiceNumber() === '26 201', 'Archived PDF does not reserve its number');
-    $storage->files['tmp.xml'] = str_replace('26 200', '26 250', $bundle['xml']);
+    $storage->files['draft.xml'] = str_replace('26 200', '26 250', $bundle['xml']);
     check($domService->nextInvoiceNumber() === '26 201', 'Unaccepted work XML does not advance archived number');
     $storage->files['26 150'] = '';
     check($domService->nextInvoiceNumber() === '26 201', 'Lower marker does not override archived XML');
@@ -788,6 +830,26 @@ namespace {
         } finally { $workspace->remove($dir); }
         echo "Real Mustang combine/extract/validate passed.\n";
     }
+    // Exercise the real creation controller: enrich the existing draft in place.
+    $storage->files = [];
+    $drafts->create('window', '26 200');
+    $draftXml = new \OCA\ShiRE\Service\DraftXmlService($storage);
+    $draftXml->save(OdtInvoiceRenderer::xml($bundle['xml']));
+    $request->params = ['windowId' => 'window', 'invoiceData' => [
+        'buyer' => ['name' => 'Testkunde', 'street' => 'Testweg 3', 'postcode' => '01234',
+            'city' => 'Köln', 'country' => 'DE', 'reference' => 'Ref-200'],
+        'items' => [['description' => 'Beratung', 'quantity' => 1]], 'expenses' => [],
+    ]];
+    $creation = new \OCA\ShiRE\Controller\EN16931Controller('shi_re', $request, $domService,
+        $drafts, $draftXml, new \OCA\ShiRE\Service\InvoiceXmlService(), $config, $proof, $users);
+    $created = $creation->createXmlInvoice();
+    check($created->data['success'] === true && $created->data['xmlInvoiceFile'] === 'draft.xml', 'Creation returns retained draft');
+    $completedXml = $storage->files['draft.xml'];
+    check(str_contains($completedXml, 'Testkunde') && !isset($storage->files['tmp.xml']), 'Form data stored in draft without separate work file');
+    check($created->data['xmlHash'] === hash('sha256', $completedXml), 'Returned hash matches stored draft');
+    $token = $proof->remember($completedXml, 'window', $validator->versions());
+    $review->finish('window', $created->data['xmlHash'], true, $token);
+    check($storage->files === ['26 200.xml' => $completedXml], 'Completed draft becomes archive unchanged');
     foreach ($temp->paths as $path) check(!file_exists($path), 'Temporary directory removed: ' . $path);
     echo "PDF module tests passed: real ODT, mapping, formatting, uploads, dependency gate, hash validation, process failures and cleanup.\n";
 }

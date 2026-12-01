@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+
+- Rechnungsdaten werden direkt in `draft.xml` ergänzt und dort geprüft. Bei Annahme wird die Datei in `<Rechnungsnummer>.xml` umbenannt; die separate `tmp.xml` entfällt. Hashprüfung, Validierungsnachweis und Schutz vor Überschreiben bleiben erhalten.
+- Vor dem Update laufende Rechnungsstellungen abschließen oder verwerfen; alte Prüfdateien werden nicht in den neuen Ablauf übernommen.
+
 ## 0.5.5
 
 - Optionale E-Mail-Benachrichtigung nach der Archivierung einer neuen XML-Rechnung oder Storno-Rechnung, mit administrativ einstellbarer Empfängeradresse. Die Oberfläche zeigt den vorgesehenen Versand und dessen Ergebnis an.

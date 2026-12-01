@@ -8,13 +8,13 @@ use OCP\Files\IAppData;
 /** Explicit acceptance is the only operation that archives an invoice XML. */
 class InvoiceReviewService {
     public function __construct(private IAppData $appData, private DraftService $drafts,
-        private ValidationProofService $proof, private ?InvoiceMailService $mail = null) {}
+        private ValidationProofService $proof, private InvoiceArchiveService $archive, private ?InvoiceMailService $mail = null) {}
 
     public function finish(string $windowId, string $hash, bool $accept, string $token = '', bool $pdf = false): ?string {
         return $this->proof->locked(function () use ($windowId, $hash, $accept, $token, $pdf) {
             $draft = $this->drafts->requireActive($windowId);
             $folder = $this->appData->getFolder('/');
-            $file = $folder->getFile(AppFiles::XmlWorkFile);
+            $file = $folder->getFile(AppFiles::DraftXmlFile);
             $xml = $file->getContent();
             if (!hash_equals(hash('sha256', $xml), $hash)) {
                 throw new \RuntimeException('Die XML hat sich geändert. Bitte erneut prüfen.', 409);
@@ -31,12 +31,11 @@ class InvoiceReviewService {
                 if ($folder->fileExists($filename) || $folder->fileExists($id . '.pdf')) {
                     throw new \RuntimeException('Diese Rechnungsnummer ist bereits archiviert und darf nicht überschrieben werden.', 409);
                 }
-                $folder->newFile($filename, $xml);
+                $this->archive->renameDraft($filename);
                 $this->mail?->notify($xml);
             }
             // Delete before releasing the draft: a new invoice must not lose its work file.
-            $file->delete();
-            if ($folder->fileExists(AppFiles::DraftXmlFile)) $folder->getFile(AppFiles::DraftXmlFile)->delete();
+            if (!$accept) $file->delete();
             $this->drafts->complete($windowId);
             if ($accept && $pdf) $this->proof->allowPdf($proof, $filename);
             else $this->proof->clear();
