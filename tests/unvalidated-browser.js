@@ -66,8 +66,10 @@ const path = require('node:path');
                                 'prüft die PDF-Rechnung auf den Standard PDF/A-3');
                         }
                         assert.deepEqual(await page.locator('.myx-creation-steps li').allTextContents(), expected);
-                        assert.equal(await page.locator('.myx-primary + .myx-creation-steps').count(), 1);
-                        assert.equal(await page.locator('.myx-creation-steps + .myx-saved-invoices').count(), 1);
+                        assert.deepEqual(await page.locator('.myx-actions button:visible').allTextContents(), cancellation
+                            ? ['Storno-Rechnung erstellen', 'neue Rechnung', 'ShiRE schließen']
+                            : ['Rechnung erstellen', 'Archiv', 'ShiRE schließen']);
+                        assert.equal(await page.locator('.myx-actions > .myx-creation-steps:last-child').count(), 1);
                     }
                 }
                 await page.evaluate(() => {

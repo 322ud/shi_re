@@ -12,7 +12,7 @@ window.ShiRE.mountReviewActions = function (element, valid, choose, report, opti
                 props: {disabled: this.busy || (options.createDisabled && !choice.startsWith('cancel-'))}, on: {click: () => choose(choice)},
             }, [label])
             const menu = (label, children) => h(NcActions, {
-                props: {menuName: label, forceMenu: true, disabled: this.busy},
+                props: {menuName: label, forceMenu: true, disabled: this.busy, placement: 'bottom-start'},
             }, children)
             return h('div', {class: 'myx-review-actions'}, [
                 valid && options.pdfEnabled ? h(NcButton, {props: {disabled: this.busy}, on: {click: () => choose('pdf')}}, ['PDF-Erstellung erneut starten']) : null,

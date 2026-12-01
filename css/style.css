@@ -416,7 +416,8 @@ button:hover {
     box-shadow: 0 4px 12px #0002;
 }
 
-#myx-saved-menu {
+#myx-saved-menu,
+#myx-template-menu {
     left: 0;
     right: auto;
 }

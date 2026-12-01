@@ -118,10 +118,9 @@
                 steps.appendChild(NS.make('li', {}, 'meldet neue Rechnung an ' + mail.invoiceMailRecipient));
             }
             createButton.setAttribute('aria-describedby', steps.id);
-            actions.appendChild(steps);
             if (!cancellation) actions.appendChild(NS.savedInvoiceDropdown());
             if (cancellation) {
-                actions.appendChild(NS.cancellationAbortDropdown());
+                actions.append(...NS.cancellationAbortButtons());
             } else {
                 const closeButton = NS.button('ShiRE schließen', async () => {
                     closeButton.disabled = true;
@@ -134,6 +133,7 @@
                 });
                 actions.appendChild(closeButton);
             }
+            actions.appendChild(steps);
         }
 
         if (cancellation) form.querySelectorAll('input, textarea').forEach(field => { field.readOnly = true; });
@@ -176,19 +176,10 @@
         if (!archived && !cancellation) form.querySelector('[name="buyer.reference"]').focus();
     };
 
-    NS.cancellationAbortDropdown = function () {
-        const wrapper = NS.make('div', {class: 'myx-saved-invoices'});
-        const menu = NS.make('div', {class: 'myx-saved-menu', id: 'myx-cancellation-abort-menu'});
-        menu.hidden = true;
-        const button = NS.button('abbrechen', () => {
-            menu.hidden = !menu.hidden;
-            button.setAttribute('aria-expanded', String(!menu.hidden));
-        });
-        button.setAttribute('aria-expanded', 'false');
-        button.setAttribute('aria-controls', menu.id);
+    NS.cancellationAbortButtons = function () {
         let pending = false;
         const choices = [];
-        for (const [label, startNew] of [['erstelle neue Rechnung', true], ['ShiRE schließen', false]]) {
+        for (const [label, startNew] of [['neue Rechnung', true], ['ShiRE schließen', false]]) {
             const choice = NS.button(label, async () => {
                 if (pending) return;
                 pending = true;
@@ -204,18 +195,8 @@
                 }
             });
             choices.push(choice);
-            menu.appendChild(choice);
         }
-        wrapper.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                menu.hidden = true;
-                button.setAttribute('aria-expanded', 'false');
-                button.focus();
-            }
-        });
-        wrapper.appendChild(button);
-        wrapper.appendChild(menu);
-        return wrapper;
+        return choices;
     };
 
     NS.savedInvoiceDropdown = function () {
