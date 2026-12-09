@@ -30,6 +30,7 @@ class EN16931Controller extends Controller {
         private ValidationProofService $proof,
         private \OCP\IUserSession $users,
         private ?\OCA\ShiRE\Service\ProgressService $progress = null,
+        private ?\OCA\ShiRE\Service\RecipientService $recipients = null,
     ) {
         parent::__construct($appName, $request);
     }
@@ -59,6 +60,7 @@ class EN16931Controller extends Controller {
                 });
             }
 
+            $recipients = $this->recipients?->recipients() ?? [];
             $dom = $this->domService->loadTemplate();
             $ramID = $this->domService->nextInvoiceNumber();
             IncRamID::set($dom, $ramID);
@@ -74,6 +76,7 @@ class EN16931Controller extends Controller {
                 'draft' => $this->publicDraftData($draft),
                 'ramID' => $ramID,
                 'seed' => $this->readSeedData($dom),
+                'recipients' => $recipients,
             ]);
         } catch (\Throwable $e) {
             if ($e->getCode() === 409) {

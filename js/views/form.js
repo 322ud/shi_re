@@ -52,6 +52,25 @@
         addressLine.appendChild(country);
         buyer.appendChild(addressLine);
         buyer.querySelectorAll('input').forEach(field => field.setAttribute('autocomplete', 'off'));
+        if (!archived && !cancellation && NS.state.recipients?.length) {
+            buyer.querySelectorAll('input').forEach(field => {
+                field.title = 'Empfänger aus ShiRE mit Pfeil hoch / Pfeil runter wechseln';
+            });
+            buyer.addEventListener('keydown', event => {
+                if (!['ArrowUp', 'ArrowDown'].includes(event.key)
+                    || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey
+                    || event.isComposing || event.target.tagName !== 'INPUT') return;
+                event.preventDefault();
+                const recipients = NS.state.recipients;
+                NS.state.recipientIndex = Math.max(0, Math.min(recipients.length - 1,
+                    (NS.state.recipientIndex || 0) + (event.key === 'ArrowDown' ? 1 : -1)));
+                const recipient = recipients[NS.state.recipientIndex];
+                for (const key of ['name', 'street', 'postcode', 'city', 'country']) {
+                    buyer.querySelector('[name="buyer.' + key + '"]').value = recipient[key] || '';
+                }
+                NS.recalculate();
+            });
+        }
         parties.appendChild(buyer);
 
         form.appendChild(parties);

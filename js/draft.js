@@ -23,6 +23,11 @@
         NS.state.todayText = NS.todayDE();
 
         NS.state.invoiceData = NS.defaultInvoiceData(seed);
+        NS.state.recipients = data.recipients || [];
+        NS.state.recipientIndex = 0;
+        if (NS.state.recipients.length) {
+            Object.assign(NS.state.invoiceData.buyer, NS.state.recipients[0]);
+        }
 
         NS.startHeartbeat();
         NS.showInvoiceForm();
