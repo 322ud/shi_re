@@ -27,16 +27,18 @@
             NS.log('Typecode [' + NS.state.typeCode + '] kann (noch) nicht verarbeitet werden.');
         }
         const firstItemName = NS.state.invoiceData.items[0]?.name || '';
-        input.appendChild(
-            NS.make(
-                'h1',
-                {},
-                (archived ? 'archivierte Rechnung' : cancellation ? 'neue Storno-Rechnung' : (supportedType ? 'Neue Rechnung' : 'Neues Dokument')) + (cancellation ? '' : ' "' + firstItemName + '"') + ' Nr. ' + NS.state.ramID + ' vom ' + NS.state.todayText
-            )
-        );
-
         // Recipient data belongs to an invoice, not to the browser user's address profile.
         const form = NS.make('form', { id: 'myx-invoice-form', autocomplete: 'off' });
+        const heading = NS.make('h1', {}, archived ? 'archivierte Rechnung' : cancellation ? 'neue Storno-Rechnung' : supportedType ? 'Neue Rechnung' : 'Neues Dokument');
+        if (!cancellation) {
+            heading.appendChild(document.createTextNode(' "'));
+            const product = NS.field('Produktname', 'item.name', firstItemName);
+            product.classList.add('myx-product-name');
+            heading.appendChild(product);
+            heading.appendChild(document.createTextNode('"'));
+        }
+        heading.appendChild(document.createTextNode(' Nr. ' + NS.state.ramID + ' vom ' + NS.state.todayText));
+        form.appendChild(heading);
         form.addEventListener('input', NS.recalculate);
 
         const parties = NS.make('div', { class: 'myx-parties' });
@@ -454,6 +456,20 @@
         });
     };
 
+    NS.resizeTextFields = function () {
+        const context = document.createElement('canvas').getContext('2d');
+        document.querySelectorAll('#myx-invoice-form input[type="text"]:not([name="item.quantity"]), #myx-invoice-form textarea').forEach(field => {
+            const style = getComputedStyle(field);
+            context.font = style.font;
+            const lines = (field.value || field.placeholder || ' ').split('\n');
+            const width = Math.max(...lines.map(line => context.measureText(line).width));
+            const extra = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+                .reduce((sum, key) => sum + (parseFloat(style[key]) || 0), 0);
+            field.style.width = Math.ceil(width + extra + 1) + 'px';
+            if (field.tagName === 'TEXTAREA') NS.resizeDescription(field);
+        });
+    };
+
     NS.resizeDescription = function (textarea) {
         textarea.style.setProperty('height', 'auto', 'important');
         textarea.style.setProperty('height', textarea.scrollHeight + 'px', 'important');
@@ -519,7 +535,7 @@
             const previous = NS.state.invoiceData.items[index] || {};
 
             return {
-                name: previous.name || '',
+                name: fd.get('item.name') ?? previous.name ?? '',
                 description: row.querySelector('[name="item.description"]').value,
                 quantity: Math.round(NS.parseAmount(fd.get('item.quantity')) * 10) / 10,
                 unitPrice: NS.parseAmount(previous.unitPrice || 0),
@@ -559,6 +575,7 @@
             return;
         }
 
+        NS.resizeTextFields();
         const data = (NS.state.archiveDraft || NS.state.cancellationFilename) ? NS.state.invoiceData : NS.collectFormData();
         for (const name of ['buyer.reference', 'item.description', 'item.quantity']) {
             const field = document.querySelector(`#myx-invoice-form [name="${name}"]`);

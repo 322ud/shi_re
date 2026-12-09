@@ -74,6 +74,27 @@ const fs = require('node:fs');
             await page.keyboard.press('Shift+Tab');
             assert.equal(await page.evaluate(() => document.activeElement.name), name);
         }
+        for (const name of ['item.name', 'buyer.name', 'buyer.street', 'buyer.postcode', 'buyer.city', 'buyer.country', 'buyer.reference', 'item.description']) {
+            const field = page.locator(`[name="${name}"]`);
+            await field.fill('A');
+            const short = (await field.boundingBox()).width;
+            await field.fill('Längerer Inhalt zum Prüfen');
+            assert.ok((await field.boundingBox()).width > short, name + ' grows');
+            await field.fill('A');
+            assert.ok((await field.boundingBox()).width <= short + 1, name + ' shrinks');
+        }
+        await page.locator('[name="item.name"]').fill('Beratung & Prüfung');
+        assert.equal(await page.evaluate(() => window.ShiRE.collectFormData().items[0].name), 'Beratung & Prüfung');
+        for (const [key, value] of Object.entries({postcode: 'VA 23223', city: 'Midlothian', country: 'US'})) {
+            await page.locator(`[name="buyer.${key}"]`).fill(value);
+        }
+        const postcode = await page.locator('[name="buyer.postcode"]').boundingBox();
+        const city = await page.locator('[name="buyer.city"]').boundingBox();
+        const country = await page.locator('[name="buyer.country"]').boundingBox();
+        assert.ok(city.x - postcode.x - postcode.width <= 4, 'Single space after postcode');
+        assert.ok(country.x - city.x - city.width <= 5, 'Only slash before country');
+        assert.equal(city.y, postcode.y);
+        assert.equal(country.y, city.y);
         const xml = fs.readFileSync(path.resolve('config/XRechnung.xml'), 'utf8');
         const vatId = await page.evaluate(xml => window.ShiRE.parseArchivedInvoice(xml).seller.vatId, xml);
         assert.ok(vatId && xml.includes(vatId), 'Archive reads VAT registration with VA scheme');

@@ -30,6 +30,10 @@ final class InvoiceXmlService {
         if (!preg_match('/^[A-Z]{2}$/D', $values['country'])) {
             throw new \InvalidArgumentException('Land muss als zweistelliger Ländercode angegeben werden.');
         }
+        $productName = $items[0]['name'] ?? null;
+        if (array_key_exists('name', $items[0]) && (!is_string($productName) || trim($productName) === '')) {
+            throw new \InvalidArgumentException('Produktname fehlt.');
+        }
         $description = $items[0]['description'] ?? null;
         if (!is_string($description) || trim($description) === '') {
             throw new \InvalidArgumentException('Beschreibung fehlt.');
@@ -99,6 +103,7 @@ final class InvoiceXmlService {
             $set($agreement . '/ram:BuyerTradeParty/ram:PostalTradeAddress/ram:' . $tag, $values[$key]);
         }
         $set($line . '/ram:AssociatedDocumentLineDocument/ram:LineID', '1');
+        if ($productName !== null) $set($line . '/ram:SpecifiedTradeProduct/ram:Name', trim($productName));
         $set($line . '/ram:SpecifiedTradeProduct/ram:Description', trim($description));
         $set($price . '/ram:ChargeAmount', $money($cents));
         $set($price . '/ram:BasisQuantity', '1.0');

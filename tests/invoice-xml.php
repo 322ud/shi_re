@@ -21,7 +21,7 @@ function template(): DOMDocument {
 }
 $data = [
     'buyer' => ['name' => 'Müller & Söhne <Test>', 'street' => 'Testweg 3', 'postcode' => '01234', 'city' => 'Köln', 'country' => 'de', 'reference' => 'A&B/2026'],
-    'items' => [['description' => 'Beratung & Prüfung <Patent>', 'quantity' => 1.3, 'unitPrice' => 1]],
+    'items' => [['name' => 'Beratung & Prüfung <Name>', 'description' => 'Beratung & Prüfung <Patent>', 'quantity' => 1.3, 'unitPrice' => 1]],
     'vatRate' => 99, 'expenses' => [],
 ];
 $service = new InvoiceXmlService();
@@ -49,6 +49,7 @@ foreach ([
     '//ram:BuyerTradeParty/ram:PostalTradeAddress/ram:CityName' => 'Köln',
     '//ram:BuyerTradeParty/ram:PostalTradeAddress/ram:CountryID' => 'DE',
     '//ram:BuyerReference' => 'A&B/2026',
+    '//ram:SpecifiedTradeProduct/ram:Name' => 'Beratung & Prüfung <Name>',
     '//ram:SpecifiedTradeProduct/ram:Description' => 'Beratung & Prüfung <Patent>',
     '//ram:BilledQuantity' => '1.3',
     '//ram:BilledQuantity/@unitCode' => 'HUR',

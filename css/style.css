@@ -128,17 +128,13 @@ box-sizing: border-box;
     flex: 0 0 auto;
 }
 
-.myx-address-line .myx-field:nth-of-type(1) {
-    width: 70px;
-    margin-right: 4px;
+.myx-address-line .myx-field:first-child {
+    margin-right: 0.25em;
 }
 
-.myx-address-line .myx-field:nth-of-type(2) {
-    width: 180px;
-}
-
-.myx-address-line .myx-field:nth-of-type(3) {
-    width: 60px;
+.myx-address-line .myx-field input {
+    padding-left: 0;
+    padding-right: 0;
 }
 
 .myx-reference-line {
@@ -151,8 +147,8 @@ box-sizing: border-box;
 }
 
 .myx-reference-line .myx-field {
-    width: 180px;
-    flex: 0 1 180px;
+    width: auto;
+    flex: 0 1 auto;
 }
 
 .myx-field input,
@@ -518,7 +514,7 @@ button:hover {
 
 .myx-parties {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     margin-bottom: 18px;
 }
@@ -538,10 +534,7 @@ button:hover {
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
     }
-    .myx-address-line .myx-field:nth-of-type(2) {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
+
 }
 
 .myx-address-line .myx-country-field {
@@ -606,3 +599,27 @@ button:hover {
 /* Removing the log pane lets the input pane consume the full flex height. */
 #myx-output[hidden] { display: none !important; }
 #myx-root[data-message-area="false"] #myx-input { flex: 1; }
+
+/* Text controls follow their content, bounded by the available line width. */
+#myx-invoice-form input[type="text"],
+#myx-invoice-form textarea {
+    max-width: 100%;
+}
+
+.myx-product-name {
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+    vertical-align: baseline;
+}
+
+.myx-product-name input {
+    font: inherit;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.myx-address-line {
+    flex-wrap: wrap;
+    font-size: 14px;
+}
