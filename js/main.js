@@ -3,9 +3,9 @@
 
     const NS = window.ShiRE;
 
-    async function startSafely() {
+    async function startSafely(options) {
         try {
-            await NS.startInvoice();
+            await NS.startInvoice(options);
         } catch (error) {
             renderStartError(error);
         }
@@ -70,7 +70,9 @@
         NS.initLayout();
         const notices = [];
         try {
+            NS.log('INValidator wird geprüft; bei aktiver Validierung wird die aktuelle Version von GitHub abgefragt …');
             const {status} = await NS.post('/validator/status');
+            NS.log('INValidator-Prüfung abgeschlossen.');
             NS.setMessageAreaVisible(status.message_area !== false);
             NS.state.validationActive = status.validation_active ?? Boolean(status.installed && status.enabled && status.validation_enabled !== false);
             if (status.check_error) notices.push(status.check_error);
@@ -89,10 +91,13 @@
                 } else notices.push('KoSIT-App: Release ' + status.latest + ' verfügbar. Bitte administrativ aktualisieren.');
             }
         } catch (error) {
+            NS.log('INValidator-Prüfung fehlgeschlagen: ' + error.message);
             notices.push('KoSIT-Einrichtung: ' + error.message);
         }
         try {
+            NS.log('PDF-Werkzeuge (LibreOffice, Java, MustangCLI, veraPDF) und Rechnungsvorlagen werden geprüft …');
             const {status} = await NS.post('/pdf/status');
+            NS.log('PDF-Prüfung abgeschlossen.');
             NS.state.pdfStatus = status;
             Object.entries(status.components || {}).forEach(([key, check]) => {
                 const label = key === 'mustang' ? 'MustangCLI' : 'veraPDF';
@@ -100,10 +105,11 @@
             });
             if (!status.enabled) notices.push(status.message);
         } catch (error) {
+            NS.log('PDF-Prüfung fehlgeschlagen: ' + error.message);
             NS.state.pdfStatus = {enabled: false};
             notices.push('PDF-Modul konnte nicht geprüft werden: ' + error.message);
         }
-        await startSafely();
+        await startSafely({preserveMessages: true});
         notices.forEach(NS.log);
     }
 

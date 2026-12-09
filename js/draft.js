@@ -3,7 +3,7 @@
 
     const NS = window.ShiRE;
 
-    NS.startInvoice = async function () {
+    NS.startInvoice = async function ({preserveMessages = false} = {}) {
         NS.state.validationToken = null;
         NS.state.archiveDraft = null;
         delete NS.state.archiveFilename;
@@ -11,8 +11,9 @@
         NS.state.invoiceInterrupted = false;
         NS.releasePdfDownload();
         NS.clear(NS.inputArea());
-        NS.clear(NS.outputArea());
+        if (!preserveMessages) NS.clear(NS.outputArea());
 
+        NS.log('Rechnungsentwurf wird angelegt; Vorlage und Empfänger werden geladen …');
         const data = await NS.post('/en16931/draft');
         const seed = data.seed || {};
 
@@ -31,6 +32,7 @@
 
         NS.startHeartbeat();
         NS.showInvoiceForm();
+        NS.log('Rechnung ist bereit zur Eingabe.');
     };
 
     NS.defaultInvoiceData = function (seed) {
