@@ -23,14 +23,19 @@ final class RecipientService {
                 $addresses = $contact['ADR'] ?? [];
                 if (is_string($addresses)) $addresses = [$addresses];
                 $address = self::parts($addresses[0] ?? '');
+                $country = self::country($address[6] ?? '');
+                $postcode = $address[5] ?? '';
+                if ($country === 'US') {
+                    $postcode = trim(($address[4] ?? '') . ' ' . $postcode);
+                }
                 $recipients[] = [
                     'company' => $company,
                     'name' => $company ?: $name,
                     'contactName' => $name,
                     'street' => implode(', ', array_filter([$address[2] ?? '', $address[1] ?? ''], fn ($v) => $v !== '')),
-                    'postcode' => $address[5] ?? '',
+                    'postcode' => $postcode,
                     'city' => $address[3] ?? '',
-                    'country' => self::country($address[6] ?? ''),
+                    'country' => $country,
                 ];
             }
         }

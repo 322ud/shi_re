@@ -42,6 +42,15 @@ namespace {
     check($result[0], ['name' => 'Ähre GmbH', 'street' => 'Hauptstr. 1', 'postcode' => '50667', 'city' => 'Köln', 'country' => 'DE']);
     check($result[1]['country'], 'FR');
     check($result[1]['street'], 'Rue 2');
+    foreach ([
+        ['VA', 'US', 'VA 23223'],
+        ['VA', 'us', 'VA 23223'],
+        ['', 'US', '23223'],
+        ['BE', 'DE', '23223'],
+    ] as [$region, $country, $postcode]) {
+        $book->entries = [['FN' => 'US recipient', 'ADR' => [";;Main St;Richmond;$region;23223;$country"]]];
+        check($service->recipients()[0]['postcode'], $postcode);
+    }
     $book->name = 'Andere';
     check($service->recipients(), []);
     $book->name = 'ShiRE';

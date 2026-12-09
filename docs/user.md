@@ -4,6 +4,8 @@
 
 Beim Start einer neuen Rechnung bestimmt ShiRE Rechnungsnummer und Rechnungsdatum automatisch. Rechnungssteller und Rechnungsempfänger werden aus der Vorlage übernommen. Die Empfängerdaten kannst du bearbeiten.
 
+Das Feld **Land** muss einen zweistelligen Ländercode enthalten, beispielsweise `DE` oder `US`. Bei US-Adressen aus dem Adressbuch wird das Bundesland vor die PLZ gesetzt, beispielsweise `VA 23223`. Trage dazu im Kontakt das Bundesland als Kürzel (z. B. `VA`) ein; bei manueller Eingabe gehört `VA 23223` in das Feld **PLZ**.
+
 Der Cursor steht zunächst im **Aktenzeichen** des Empfängers. Mit **Tab** wechselst du zur **Beschreibung** der Leistung.
 
 Stundenangaben in der Beschreibung, etwa `Besprechung (2 h), Ausarbeitung (1,5 h)`, werden addiert und in **Stunden** übernommen. Du kannst die Stundenanzahl auch direkt bearbeiten. Erneute Texteingaben mit Stundenangaben berechnen sie wieder aus der Beschreibung.
