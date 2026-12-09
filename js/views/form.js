@@ -30,7 +30,7 @@
         // Recipient data belongs to an invoice, not to the browser user's address profile.
         const form = NS.make('form', { id: 'myx-invoice-form', autocomplete: 'off' });
         const heading = NS.make('h1', {}, archived ? 'archivierte Rechnung' : cancellation ? 'neue Storno-Rechnung' : supportedType ? 'Neue Rechnung' : 'Neues Dokument');
-        if (!cancellation) {
+        {
             heading.appendChild(document.createTextNode(' "'));
             const product = NS.field('Produktname', 'item.name', firstItemName);
             product.classList.add('myx-product-name');
@@ -194,6 +194,7 @@
         let previousWidth = description.clientWidth;
         observer.observe(description);
         NS.recalculate();
+        document.fonts.ready.then(() => { if (form.isConnected) NS.resizeTextFields(); });
         if (!archived && !cancellation) form.querySelector('[name="buyer.reference"]').focus();
     };
 
@@ -457,17 +458,22 @@
     };
 
     NS.resizeTextFields = function () {
-        const context = document.createElement('canvas').getContext('2d');
+        const measure = document.createElement('span');
+        Object.assign(measure.style, {position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', width: 'max-content'});
+        document.body.appendChild(measure);
         document.querySelectorAll('#myx-invoice-form input[type="text"]:not([name="item.quantity"]), #myx-invoice-form textarea').forEach(field => {
             const style = getComputedStyle(field);
-            context.font = style.font;
-            const lines = (field.value || field.placeholder || ' ').split('\n');
-            const width = Math.max(...lines.map(line => context.measureText(line).width));
+            const textStyle = field.value ? style : getComputedStyle(field, '::placeholder');
+            for (const key of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontVariant', 'letterSpacing', 'wordSpacing', 'textTransform']) {
+                measure.style[key] = textStyle[key];
+            }
+            measure.textContent = field.value || field.placeholder || ' ';
             const extra = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
                 .reduce((sum, key) => sum + (parseFloat(style[key]) || 0), 0);
-            field.style.width = Math.ceil(width + extra + 1) + 'px';
+            field.style.width = Math.ceil(measure.getBoundingClientRect().width + extra + 1) + 'px';
             if (field.tagName === 'TEXTAREA') NS.resizeDescription(field);
         });
+        measure.remove();
     };
 
     NS.resizeDescription = function (textarea) {

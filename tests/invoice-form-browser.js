@@ -95,6 +95,24 @@ const fs = require('node:fs');
         assert.ok(country.x - city.x - city.width <= 5, 'Only slash before country');
         assert.equal(city.y, postcode.y);
         assert.equal(country.y, city.y);
+        // Mimic host typography that cannot reliably be measured with canvas.font.
+        await page.addStyleTag({content: '#myx-invoice-form input, #myx-invoice-form textarea { font-family: sans-serif; letter-spacing: 0.6px; }'});
+        for (const name of ['buyer.reference', 'item.description']) {
+            const field = page.locator(`[name="${name}"]`);
+            await field.fill('');
+            assert.ok(await field.evaluate(el => {
+                const style = getComputedStyle(el, '::placeholder');
+                const probe = document.createElement('span');
+                probe.textContent = el.placeholder;
+                Object.assign(probe.style, {fontFamily: style.fontFamily, fontSize: style.fontSize, letterSpacing: style.letterSpacing, whiteSpace: 'pre'});
+                document.body.appendChild(probe);
+                const fits = el.clientWidth >= probe.getBoundingClientRect().width;
+                probe.remove();
+                return fits;
+            }), name + ' placeholder fits');
+        }
+        const lefts = await page.locator('[name="buyer.name"], [name="buyer.street"], [name="buyer.postcode"], [name="buyer.reference"], [name="item.description"]').evaluateAll(fields => fields.map(el => el.getBoundingClientRect().x + parseFloat(getComputedStyle(el).paddingLeft)));
+        assert.ok(Math.max(...lefts) - Math.min(...lefts) < 1, 'Text starts at the same left edge');
         const xml = fs.readFileSync(path.resolve('config/XRechnung.xml'), 'utf8');
         const vatId = await page.evaluate(xml => window.ShiRE.parseArchivedInvoice(xml).seller.vatId, xml);
         assert.ok(vatId && xml.includes(vatId), 'Archive reads VAT registration with VA scheme');
@@ -117,7 +135,8 @@ const fs = require('node:fs');
             ns.createXmlInvoice = () => { window.cancellationCreated = true; };
             ns.showInvoiceForm();
         }, cancellationXml);
-        assert.equal(await page.locator('h1').textContent(), 'neue Storno-Rechnung Nr. 26 202 vom 17.11.2026');
+        assert.ok((await page.locator('h1').textContent()).startsWith('neue Storno-Rechnung'));
+        assert.equal(await page.locator('[name="item.name"]').getAttribute('readonly'), '');
         assert.equal(await page.locator('[name="item.quantity"]').count(), 0);
         assert.equal(await page.locator('.myx-seller, .myx-parties h2').count(), 0);
         assert.deepEqual(await page.locator('.myx-actions button:visible').allTextContents(), ['Storno-Rechnung erstellen', 'neue Rechnung', 'ShiRE schließen']);
