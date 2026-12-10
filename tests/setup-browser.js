@@ -99,6 +99,17 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator('[data-action=clear_archive]').count(), 0);
         assert.equal(await page.getByRole('link', {name: 'Archiv öffnen'}).getAttribute('target'), '_blank');
         assert.ok((await page.getByRole('link', {name: 'Archiv öffnen'}).getAttribute('href')).includes('/ShiRE/Archiv'));
+        await page.evaluate(() => {
+            window.originalFetch = window.fetch;
+            window.fetch = async () => ({ok: false, headers: {get: () => 'application/json'},
+                json: async () => ({success: false, error: 'Übernahme-Konflikt: XRechnung.xml existiert mit anderem Inhalt.',
+                    messages: [{time: '2026-12-10', error: true, message: 'Bisherige Daten übernehmen: Übernahme-Konflikt: XRechnung.xml existiert mit anderem Inhalt.'}]})});
+        });
+        await page.locator('[data-action=migrate]').click();
+        await page.waitForFunction(() => document.getElementById('shire-setup-result').textContent === 'Daten aus Vorversion wurden nicht übernommen.');
+        assert.equal(await page.locator('#shire-setup-log li').count(), 1);
+        assert.ok((await page.locator('#shire-setup-log').textContent()).includes('Übernahme-Konflikt'));
+        await page.evaluate(() => { window.fetch = window.originalFetch; });
         await page.evaluate(() => { window.nonJson = true; });
         await page.locator('[name=pdf_enabled]').click();
         await page.waitForFunction(() => document.getElementById('shire-setup-result').textContent.includes('Keine gültige JSON-Antwort'));

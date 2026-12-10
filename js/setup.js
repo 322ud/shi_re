@@ -4,6 +4,21 @@
     const root = document.getElementById('shire-setup');
     if (!root) return;
     const status = document.getElementById('shire-setup-result');
+    const failureStatus = {
+        migrate: 'Daten aus Vorversion wurden nicht übernommen.',
+        settings: 'Einstellungen wurden nicht gespeichert.',
+        assign: 'Nutzerzuordnung wurde nicht geändert.',
+        clear_archive: 'Archiv wurde nicht geleert.',
+        skip_number: 'Nummer wurde nicht übersprungen.',
+        activate_templates: 'Vorlagen wurden nicht aktiviert. Der bisherige Stand bleibt gültig.',
+        restore_templates: 'Geltende Vorlagen wurden nicht vollständig wiederhergestellt.',
+        search: 'Nutzersuche ist fehlgeschlagen.',
+    };
+    const flashKey = 'shire-setup-status:' + root.dataset.saveUrl;
+    try {
+        status.textContent = sessionStorage.getItem(flashKey) || '';
+        sessionStorage.removeItem(flashKey);
+    } catch (_) { /* Status storage may be unavailable. */ }
     let queue = Promise.resolve();
     let pending = 0;
     function send(data, reload = true) {
@@ -35,10 +50,17 @@
                 }));
                 if (log) log.scrollTop = log.scrollHeight;
             }
-            if ((!response.ok || !result.success) && ['activate_templates', 'restore_templates'].includes(data.action)) {
-                window.location.reload(); return;
+            if (!response.ok || !result.success) {
+                // Keep server details in the log; report only the outcome below it.
+                const message = result.messages?.some(entry => entry.error)
+                    ? (failureStatus[data.action] || 'Aktion wurde nicht ausgeführt.')
+                    : (result.error || 'Speichern fehlgeschlagen.');
+                if (['activate_templates', 'restore_templates'].includes(data.action)) {
+                    try { sessionStorage.setItem(flashKey, message); } catch (_) {}
+                    window.location.reload(); return;
+                }
+                throw new Error(message);
             }
-            if (!response.ok || !result.success) throw new Error(result.error || 'Speichern fehlgeschlagen.');
             status.textContent = 'Gespeichert.';
             if (reload) window.location.reload();
             return result;
