@@ -156,3 +156,9 @@ Die Bedienung der Rechnungsschalter und die Archivbearbeitung beschreibt die [Ma
 ## Einstellungen speichern und bestehende Installationen
 
 Globale Oberflächenschalter in der Administration speichern sofort. Den Update- und Registrierungsweg beschreibt [Update und einmalige Übernahme](#update-und-einmalige-ubernahme).
+
+### Diagnose fehlgeschlagener Config-Uploads
+
+Bei einem fehlgeschlagenen WebDAV-PUT nach `ShiRE/Config` protokolliert ShiRE eine Warnung **ShiRE Config-Upload fehlgeschlagen** mit HTTP-Status und Zustandswerten vor und nach dem Upload. `file_exists` bezeichnet die Datei im Speicher, `cached_file_id` ihren Cache-Eintrag (`-1`: nicht gefunden). `parent_exists` und `parent_creatable` prüfen den Zielordner. `mount_available: false` bedeutet, dass der interne Config-Ordner beim Einbinden nicht gefunden wurde.
+
+Die Diagnose enthält keine Dateinamen, Inhalte, Cookies oder Zugangsdaten. Nach Übertragung des korrigierten Codes einen Upload wiederholen und die Warnung unter Administration → Protokollierung öffnen. Bleibt auch diese Warnung aus, prüfen, ob der neue Code tatsächlich aktiv und ShiRE als Dateisystem-App registriert ist. Die Diagnose ist keine Behebung des Uploadfehlers; die Live-Prüfung steht aus.
