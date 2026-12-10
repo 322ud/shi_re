@@ -1,5 +1,6 @@
 <?php /** @var array $_ */ require __DIR__ . '/readme-link.php'; require __DIR__ . '/option-help.php'; ?>
-<div id="shire-setup" class="section" data-save-url="<?php p($_['saveUrl']); ?>">
+<div id="shire-setup" data-save-url="<?php p($_['saveUrl']); ?>">
+    <div id="shire-setup-main">
     <h2>ShiRE einrichten</h2>
     <p>Gemeinsame Konfiguration für Sie und Ihre zugeordneten Nutzer.</p>
     <section id="shire-template-status"><h3>Eigene Vorlagen<?php $optionHelp('master', 'eigene-vorlagen-aktivieren', 'Vorlagen aktivieren'); ?></h3>
@@ -51,9 +52,11 @@
         </div>
         <form id="shire-skip-number"><label>Nummer überspringen <input name="number" placeholder="26 001" pattern="[0-9]{2} [0-9]{3}" required></label><button type="submit">Überspringen</button><?php $optionHelp('master', 'rechnungsnummerierung', 'Nummer überspringen'); ?></form>
     </section>
-    <section id="shire-setup-messages"><h3>Meldungsbereich<?php $optionHelp('master', 'meldungsbereich', 'Meldungsbereich'); ?></h3><ol id="shire-setup-log" aria-live="polite">
-        <?php foreach ($_['messages'] ?? [] as $entry): ?><li class="<?php p($entry['error'] ? 'shire-message-error' : ''); ?>"><?php p($entry['time'] . ' ' . $entry['message']); ?></li><?php endforeach; ?>
-    </ol></section>
-    <p id="shire-setup-result" role="status" aria-live="polite"></p>
     <a class="button primary" href="<?php p($_['appUrl']); ?>">Rechnung erstellen</a>
+    </div>
+    <div id="shire-setup-messages" role="region" aria-label="Meldungen"><ol id="shire-setup-log" aria-live="polite">
+        <?php foreach ($_['messages'] ?? [] as $entry): ?><li class="<?php p($entry['error'] ? 'shire-message-error' : ''); ?>"><?php p($entry['time'] . ' ' . $entry['message']); ?></li><?php endforeach; ?>
+    </ol>
+    <p id="shire-setup-result" role="status" aria-live="polite"></p>
+    </div>
 </div>

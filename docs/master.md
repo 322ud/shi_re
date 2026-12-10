@@ -157,4 +157,4 @@ Beim ersten Start nach Einführung dieser Funktion wird der vorhandene gültige 
 
 ## Meldungsbereich
 
-Der graue Meldungsbereich protokolliert Verwaltungsaktionen dieser Master-Einrichtung, die einzelnen Vorlagenprüfungen und Fehler. Die letzten 100 Meldungen bleiben über das Neuladen hinaus erhalten und sind nur in der Master-Einrichtung sichtbar. Erfolgreiche Prüfungen beziehen sich auf den tatsächlich aktivierten Dateiinhalt.
+Der graue Meldungsbereich bleibt mit fester Höhe unten im Fenster sichtbar. Der weiße Bereich darüber scrollt separat; an seinem Ende steht **Rechnung erstellen**. Der Meldungsbereich protokolliert Verwaltungsaktionen dieser Master-Einrichtung, die einzelnen Vorlagenprüfungen und Fehler. Die letzten 100 Meldungen bleiben über das Neuladen hinaus erhalten und sind nur in der Master-Einrichtung sichtbar. Erfolgreiche Prüfungen beziehen sich auf den tatsächlich aktivierten Dateiinhalt.

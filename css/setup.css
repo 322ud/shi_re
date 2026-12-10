@@ -1,8 +1,9 @@
-#shire-setup { width: 100%; max-width: none; flex: 1 1 auto; min-height: 0; max-height: calc(100dvh - var(--header-height, 50px) - 16px); overflow: auto; box-sizing: border-box; padding: 24px; background: #fff; color: #222; }
+#shire-setup { width: 100%; max-width: none; flex: 1 1 auto; min-height: 0; height: calc(100dvh - var(--header-height, 50px) - 16px); overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; background: #fff; color: #222; }
+#shire-setup-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 24px; box-sizing: border-box; }
 #shire-setup section, #shire-settings { margin: 24px 0; }
 #shire-setup label { display: inline-block; margin: 0; }
 #shire-setup li { margin: 0; }
-#shire-setup-result { white-space: pre-wrap; }
+#shire-setup-result { flex: 0 0 auto; margin: 0; white-space: pre-wrap; max-height: 50%; overflow: auto; }
 
 #shire-user-picker { display: inline-block; vertical-align: top; width: min(100%, 360px); border: 1px solid #767676; border-radius: 6px; padding: 8px; box-sizing: border-box; }
 #shire-user-picker summary { cursor: pointer; }
@@ -15,6 +16,6 @@
 
 .shire-template-table { overflow-x: auto; }
 .shire-template-table th, .shire-template-table td { padding: 6px 12px 6px 0; text-align: left; }
-#shire-setup-messages { background: #eee; padding: 12px; }
-#shire-setup-log { max-height: 240px; overflow: auto; list-style: none; padding: 0; white-space: pre-wrap; }
+#shire-setup-messages { flex: 0 0 160px; height: 160px; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border-top: 1px solid #ccc; background: #eee; padding: 12px 16px; font: 13px/1.5 monospace; }
+#shire-setup-log { flex: 1 1 auto; min-height: 0; margin: 0; overflow: auto; list-style: none; padding: 0; white-space: pre-wrap; }
 .shire-message-error, .shire-template-error { color: #a00018; }

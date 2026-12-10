@@ -20,8 +20,16 @@ const assert = require('node:assert/strict');
         await page.addStyleTag({path: 'css/setup.css'});
         await page.addStyleTag({path: 'css/readme.css'});
         assert.equal(await page.locator('#shire-setup').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
-        assert.equal(await page.locator('#shire-setup').evaluate(el => getComputedStyle(el).overflowY), 'auto');
+        assert.equal(await page.locator('#shire-setup').evaluate(el => getComputedStyle(el).overflowY), 'hidden');
         assert.equal(await page.locator('#shire-settings .shire-option-help').count(), 6);
+        assert.equal(await page.locator('#shire-setup-main').evaluate(el => getComputedStyle(el).overflowY), 'auto');
+        assert.equal(await page.locator('#shire-setup-messages h3, #shire-setup-messages a').count(), 0);
+        assert.equal(await page.locator('#shire-setup-main > :last-child').textContent(), 'Rechnung erstellen');
+        const messagesBefore = await page.locator('#shire-setup-messages').boundingBox();
+        await page.locator('#shire-setup-main').evaluate(el => { el.scrollTop = el.scrollHeight; });
+        assert.deepEqual(await page.locator('#shire-setup-messages').boundingBox(), messagesBefore, 'Messages stay fixed while main content scrolls');
+        assert.equal(messagesBefore.height, 160);
+
 
         assert.equal(await page.locator('#shire-setup-log b').count(), 0, 'Log content is escaped');
         assert.equal(await page.locator('#shire-template-status [data-action=restore_templates]').count(), 1, 'Restore belongs to main template area');
