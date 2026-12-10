@@ -2,6 +2,8 @@
 
 ## 0.6.0 – noch nicht veröffentlicht
 
+- Eigener Scanner für die eingebundenen Master-Ordner: relative Vorlagendateinamen werden im Dateicache erfasst, statt vom Scanner des Datenverzeichnisses übersprungen zu werden (WebDAV-Upload mit HTTP 404).
+
 - Dateisystem-App-Typ registriert, damit die Master-/Slave-Einbindungen auch bei Files-/WebDAV-Anfragen geladen werden. Für bereits installierte 0.6.0 ist die Aktualisierung des gespeicherten App-Typs dokumentiert.
 - Master-Gruppe „ShiRE Master“, höchstens eine Master-Zuordnung je Slave und serverseitige Nutzungsprüfung.
 - Getrennte Einstellungen, sechs Vorlagen und ein Archiv je Master; Einbindung in Nextcloud/Dateien mit Schreibrechten ausschließlich für die Master-Konfiguration.

@@ -3,7 +3,6 @@ declare(strict_types=1);
 namespace OCA\ShiRE\Storage;
 
 use OC\Files\Mount\MountPoint;
-use OC\Files\Storage\Wrapper\Jail;
 use OC\Files\Storage\Wrapper\PermissionsMask;
 use OCA\ShiRE\Service\TenantContext;
 use OCA\ShiRE\Service\TenantStorage;
@@ -24,7 +23,7 @@ class TenantMountProvider implements IMountProvider {
                     if ($directory === 'config') $this->diagnostics?->observe($user->getUID(), null);
                     continue;
                 }
-                $jail = new Jail(['storage' => $node->getStorage(), 'root' => $node->getInternalPath()]);
+                $jail = new TenantJail(['storage' => $node->getStorage(), 'root' => $node->getInternalPath()]);
                 // No share permission: a master cannot bypass assignment rules by resharing.
                 $masked = new PermissionsMask(['storage' => $jail, 'mask' => $directory === 'config' ? 15 : 1]);
                 if ($directory === 'config') $this->diagnostics?->observe($user->getUID(), $masked);
