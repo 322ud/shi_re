@@ -137,7 +137,7 @@ Verlassen Sie **ShiRE Master**, behalten nur Sie Lesezugriff auf Ihr bisheriges 
 
 Die Archivbearbeitung betrifft ausschließlich Ihren Master-Bereich. Die Anzeige nennt den bisherigen Archivstand oder **leer**.
 
-**Nummer überspringen:** Eine Nummer im Format `JJ NNN`, beispielsweise `26 010`, eingeben und **Überspringen** wählen. Sie muss größer als der bisherige Archivstand sein. ShiRE legt eine Nummernmarkierung an; diese zählt bei der nächsten Rechnungsnummer, erscheint aber nicht als Rechnung in der Archivliste. Zusätzlich berücksichtigt die Nummernvergabe die Nummer der aktiven Vorlage.
+**Nummer:** Das Feld ist mit der nächsten unbenutzten Rechnungsnummer vorbelegt; dabei zählen der aktive Vorlagensatz, archivierte Rechnungsnummern und übersprungene Nummern. Bei Bedarf eine andere Nummer im Format `JJ NNN`, beispielsweise `26 010`, eingeben und **überspringen** wählen. Sie muss größer als der bisherige Archivstand sein. ShiRE legt eine Nummernmarkierung an; diese zählt bei der nächsten Rechnungsnummer, erscheint aber nicht als Rechnung in der Archivliste. Zusätzlich berücksichtigt die Nummernvergabe die Nummer der aktiven Vorlage.
 
 **Archiv öffnen** öffnet `ShiRE/Archiv` in der Files-App in einem neuen Fenster. **Archiv leeren** erscheint direkt daneben, sobald Rechnungs-XML, PDFs oder Nummernmarkierungen vorhanden sind.
 
@@ -147,7 +147,7 @@ Die normale Auswahl, Anzeige und Verwendung archivierter Rechnungen beschreibt d
 
 ## Eigene Vorlagen aktivieren
 
-Der Bereich **Eigene Vorlagen** zeigt den aktiven, geprüften Vorlagensatz, seine Quellen und Upload-Zeitpunkte. Nextclouds Upload-Zeit wird verwendet, nicht das vom Original übernommene Änderungsdatum. Fehlt diese Information, steht dort **nicht bekannt**; Standardvorlagen haben kein Upload-Datum.
+Der Bereich **Eigene Vorlagen** zeigt den aktiven, geprüften Vorlagensatz, Upload-Zeitpunkte und noch nicht aktivierte Änderungen in Config. Nextclouds Upload-Zeit wird verwendet, nicht das vom Original übernommene Änderungsdatum. Fehlt diese Information, steht dort **nicht bekannt**; Standardvorlagen haben kein Upload-Datum.
 
 Änderungen in **Config** erscheinen als **Geänderte Vorlagen (noch nicht aktiviert)**. Es gibt keine automatische Prüfung nach Uploads. **aktivieren** prüft XML-Verarbeitung sowie ODT-/TSV-Zuordnung für XRechnung und Storno. Erst nach vollständigem Erfolg wird der gesamte Satz aktiviert. Fehlende Dateien werden dabei aus den Standardvorlagen ergänzt. Laufende Rechnungsentwürfe müssen vorher abgeschlossen werden. Diese technische Prüfung ersetzt keine vollständige XRechnung- oder PDF/A-Konformitätsprüfung.
 

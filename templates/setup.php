@@ -6,14 +6,14 @@
     <section id="shire-template-status"><h3>Eigene Vorlagen<?php $optionHelp('master', 'eigene-vorlagen-aktivieren', 'Vorlagen aktivieren'); ?></h3>
     <?php $templateStatus = $_['templateStatus'] ?? null; if ($templateStatus): ?>
         <p>Aktiver Vorlagensatz: geprüft am <?php p($templateStatus['checked']); ?>.</p>
-        <div class="shire-template-table"><table><thead><tr><th>Aktive Vorlage</th><th>Quelle</th><th>Upload-Datum</th><th>Config</th></tr></thead><tbody>
+        <div class="shire-template-table"><table><thead><tr><th>Aktive Vorlage</th><th>Upload-Datum</th><th></th></tr></thead><tbody>
         <?php foreach ($templateStatus['rows'] as $row): ?>
-            <tr><td><?php p($row['name']); ?></td><td><?php p($row['source']); ?></td><td><?php p($row['source'] === 'Standardvorlage' ? '–' : $row['date']); ?></td><td><?php p($row['changed'] ? 'geändert (noch nicht aktiviert)' : 'unverändert'); ?></td></tr>
+            <tr><td><?php p($row['name']); ?></td><td><?php p($row['source'] === 'Standardvorlage' ? '–' : $row['date']); ?></td><td><?php p($row['changed'] ? 'in Config geändert' : ''); ?></td></tr>
         <?php endforeach; ?></tbody></table></div>
         <?php if ($templateStatus['changed']): ?><p>Geänderte Vorlagen (noch nicht aktiviert)</p><button type="button" data-action="activate_templates">aktivieren</button><?php endif; ?>
         <?php if ($templateStatus['error'] !== ''): ?><p class="shire-template-error"><?php p($templateStatus['error']); ?></p><button type="button" data-action="restore_templates">Geltende Vorlagen wiederherstellen</button><?php endif; ?>
     <?php endif; ?>
-    <p>Vorlagen: <strong><?php p($_['folder']); ?>/Config</strong> in Nextcloud/Dateien.
+    <p>Kopieren Sie eigene Vorlagen in <strong><?php p($_['folder']); ?>/<a href="<?php p($_['configUrl']); ?>" target="_blank" rel="noopener noreferrer">Config</a></strong>:
         Verwenden Sie XRechnung.xml, XRechnung.odt, XRechnung.tsv sowie Storno.xml, Storno.odt und Storno.tsv.
         Fehlende Dateien werden durch die Standardvorlagen aus shi_re_config ersetzt.<?php $optionHelp('master', 'vorlagen-und-ablage', 'Vorlagen'); ?></p>
     </section>
@@ -46,11 +46,12 @@
         </details><?php $optionHelp('master', 'weitere-nutzer-zuordnen', 'Nutzer zuordnen'); ?>
     </section>
     <section><h3>Rechnungsarchiv</h3>
-        <div class="shire-archive-actions"><span><?php p($_['archiveStatus']); ?> (nur lesen)</span>
+        <div class="shire-archive-actions"><span><?php p($_['archiveStatus']); ?></span>
             <a class="button" href="<?php p($_['archiveUrl']); ?>" target="_blank" rel="noopener noreferrer">Archiv öffnen</a>
             <?php if ($_['archiveHasEntries']): ?><button type="button" data-action="clear_archive">Archiv leeren</button><?php $optionHelp('master', 'rechnungsarchiv-verwalten', 'Archiv leeren'); ?><?php endif; ?>
         </div>
-        <form id="shire-skip-number"><label>Nummer überspringen <input name="number" placeholder="26 001" pattern="[0-9]{2} [0-9]{3}" required></label><button type="submit">Überspringen</button><?php $optionHelp('master', 'rechnungsnummerierung', 'Nummer überspringen'); ?></form>
+        <form id="shire-skip-number"><label>Nummer <input name="number" value="<?php p($_['nextNumber'] ?? ''); ?>" pattern="[0-9]{2} [0-9]{3}" required></label><button type="submit">überspringen</button><?php $optionHelp('master', 'rechnungsnummerierung', 'Nummer überspringen'); ?></form>
+    <?php if (!empty($_['numberError'])): ?><p class="shire-message-error"><?php p($_['numberError']); ?></p><?php endif; ?>
     </section>
     <a class="button primary" href="<?php p($_['appUrl']); ?>">Rechnung erstellen</a>
     </div>

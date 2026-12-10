@@ -22,7 +22,8 @@ class PageController extends Controller {
         private \OCA\ShiRE\Service\TenantContext $tenant,
         private \OCA\ShiRE\Service\TenantStorage $storage,
         private \OCA\ShiRE\Service\SetupService $setup,
-        private ?\OCA\ShiRE\Service\InvoiceTemplateService $templates = null
+        private ?\OCA\ShiRE\Service\InvoiceTemplateService $templates = null,
+        private ?\OCA\ShiRE\Service\DomService $domService = null
     ) {
         parent::__construct($appName, $request);
     }
@@ -44,7 +45,12 @@ class PageController extends Controller {
                 Util::addScript('shi_re', 'readme');
                 Util::addStyle('shi_re', 'readme');
                 Util::addStyle('shi_re', 'setup');
+                $nextNumber = ''; $numberError = '';
+                try { $nextNumber = $this->domService?->nextInvoiceNumber() ?? ''; }
+                catch (\Throwable $e) { $numberError = $e->getMessage(); }
                 return new TemplateResponse('shi_re', 'setup', [
+                    'configUrl' => $this->urls->linkToRoute('files.view.index', ['dir' => '/ShiRE/Config']),
+                    'nextNumber' => $nextNumber, 'numberError' => $numberError,
                     'templateStatus' => $this->templates?->tenantTemplateStatus(),
                     'messages' => $this->setup->messages(),
                     'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
