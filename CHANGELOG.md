@@ -2,9 +2,10 @@
 
 ## 0.6.0 – noch nicht veröffentlicht
 
+- Dateisystem-App-Typ registriert, damit die Master-/Slave-Einbindungen auch bei Files-/WebDAV-Anfragen geladen werden. Für bereits installierte 0.6.0 ist die Aktualisierung des gespeicherten App-Typs dokumentiert.
 - Master-Gruppe „ShiRE Master“, höchstens eine Master-Zuordnung je Slave und serverseitige Nutzungsprüfung.
-- Getrennte Einstellungen, sechs Vorlagen und Archive je Master; Einbindung in Nextcloud/Dateien mit Schreibrechten ausschließlich für die Master-Konfiguration.
-- Master-Einrichtungsseite beim ersten Aufruf; später roter Einrichtungsbutton neben „ShiRE schließen“. Rechnungseinstellungen, Mail und Archivbearbeitung aus der Administration verschoben.
+- Getrennte Einstellungen, sechs Vorlagen und ein Archiv je Master; Einbindung in Nextcloud/Dateien mit Schreibrechten ausschließlich für die Master-Konfiguration.
+- Master-Einrichtungsseite beim ersten Aufruf; später Einrichtungsbutton neben „ShiRE schließen“. Rechnungseinstellungen, Mail und Archivbearbeitung aus der Administration verschoben.
 - Ausdrücklich gestartete einmalige Übernahme bisheriger Daten, mit Sperre, Konfliktprüfung und wiederholbarer Fortsetzung für denselben Master.
 - Ehemalige Master behalten nur Archiv-Leserechte in Dateien; ihre Slaves sowie deaktivierte Slaves verlieren den Zugriff.
 - Neue Setup-Route: reguläres Nextcloud-App-Update beziehungsweise nach manuellem Codeaustausch `occ upgrade` erforderlich. Live-Prüfung von Route und Dateien-/WebDAV-Berechtigungen steht aus.

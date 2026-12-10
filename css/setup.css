@@ -1,5 +1,14 @@
-#shire-setup { width: 100%; max-width: 950px; min-height: 0; max-height: calc(100dvh - var(--header-height, 50px) - 16px); overflow: auto; box-sizing: border-box; padding: 24px; background: #fff; color: #222; }
+#shire-setup { width: 100%; max-width: none; flex: 1 1 auto; min-height: 0; max-height: calc(100dvh - var(--header-height, 50px) - 16px); overflow: auto; box-sizing: border-box; padding: 24px; background: #fff; color: #222; }
 #shire-setup section, #shire-settings { margin: 24px 0; }
 #shire-setup label { display: inline-block; margin: 0; }
-#shire-setup li { margin: 8px 0; }
+#shire-setup li { margin: 0; }
 #shire-setup-result { white-space: pre-wrap; }
+
+#shire-user-picker { display: inline-block; vertical-align: top; width: min(100%, 360px); border: 1px solid #767676; border-radius: 6px; padding: 8px; box-sizing: border-box; }
+#shire-user-picker summary { cursor: pointer; }
+#shire-user-results { max-height: 240px; overflow-y: auto; list-style: none; padding: 0; }
+#shire-user-results button { width: 100%; text-align: left; margin: 0; }
+#shire-assigned-users { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.shire-user-chip { display: inline-flex; align-items: center; background: #e5eff5; border-radius: 16px; padding-left: 10px; }
+.shire-user-chip button { min-height: 24px; padding: 0 8px; margin: 0; background: transparent; border: 0; }
+.shire-archive-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

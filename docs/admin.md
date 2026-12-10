@@ -32,6 +32,10 @@ Ursprüngliche Dateien bleiben nach der Übernahme als Sicherung im bisherigen `
 
 Version 0.6.0 registriert die CSRF-geschützte POST-Route `/apps/shi_re/setup`. Nach dem Update müssen Route und Antwort über die tatsächlich verwendete Nextcloud-URL geprüft werden, einschließlich Installationsunterverzeichnis und gegebenenfalls `index.php`. Bei HTTP 404 oder HTML statt JSON zuerst URL-Erzeugung, erfolgtes App-Update und Routenregistrierung untersuchen. Die früheren Admin-Schreibrouten liefern HTTP 410; sie verändern keine globale Rechnungskonfiguration mehr.
 
+### Dateien-Einbindungen bei bereits installierter 0.6.0
+
+ShiRE muss als Dateisystem-App registriert sein, damit Nextcloud die Einbindungen auch bei Files-/WebDAV-Anfragen lädt. Der reguläre Installations- beziehungsweise Updateweg übernimmt den Typ `filesystem` aus `appinfo/info.xml` in die Datenbank. 
+
 ## Systemvoraussetzungen
 
 ShiRE benötigt Nextcloud **34–35** sowie PHP mit **DOM und mbstring**. Für PDF-Erzeugung und die Prüfung von ODT-Vorlagen wird zusätzlich **ZIP** benötigt. Bei inaktiver PDF-Erzeugung werden eigene XML-Vorlagen ohne ODT-/TSV-Prüfung geprüft. Für die übrige Serverumgebung gelten die [Systemvoraussetzungen von Nextcloud](https://docs.nextcloud.com/server/stable/admin_manual/installation/system_requirements.html).

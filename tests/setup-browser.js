@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
         function p($value) { echo htmlspecialchars((string)$value, ENT_QUOTES); }
         $_ = ['readmeUrl' => '/nextcloud/index.php/apps/shi_re/readme', 'helpDocument' => 'master', 'saveUrl' => '/nextcloud/index.php/apps/shi_re/setup', 'appUrl' => '/nextcloud/index.php/apps/shi_re/',
             'settings' => ['validation_enabled' => 'yes', 'pdf_enabled' => 'yes', 'xml_embedding' => 'yes', 'pdf_validation' => 'yes', 'invoice_mail_enabled' => 'no', 'invoice_mail_recipient' => ''],
-            'slaves' => ['carol'], 'migrationAvailable' => true, 'folder' => 'ShiRE', 'archiveStatus' => 'leer', 'systemMailEnabled' => true];
+            'slaves' => ['carol'], 'migrationAvailable' => true, 'folder' => 'ShiRE', 'archiveStatus' => 'leer', 'archiveHasEntries' => false, 'archiveUrl' => '/nextcloud/index.php/apps/files/?dir=/ShiRE/Archiv', 'systemMailEnabled' => true];
         require 'templates/setup.php';
     `], {encoding: 'utf8'});
     const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true});
@@ -69,9 +69,17 @@ const assert = require('node:assert/strict');
         await page.waitForFunction(() => calls.length === 5);
         assert.deepEqual(await page.evaluate(() => calls.slice(3).map(call => call.body.settings)),
             [{validation_enabled: 'no'}, {xml_embedding: 'no'}]);
-        await page.locator('[name=query]').fill('dav'); await page.locator('#shire-user-search button').click();
+        await page.locator('#shire-user-picker summary').click();
         await page.waitForSelector('#shire-user-results button');
         assert.equal(await page.locator('#shire-user-results b').count(), 0, 'Search names are escaped');
+        await page.locator('#shire-user-results button').click();
+        await page.waitForFunction(() => !!document.querySelector('[data-uid="dave"]'));
+        await page.locator('[data-remove-user="dave"]').click();
+        await page.waitForFunction(() => !document.querySelector('[data-uid="dave"]'));
+        await page.waitForSelector('#shire-user-results button');
+        assert.equal(await page.locator('[data-action=clear_archive]').count(), 0);
+        assert.equal(await page.getByRole('link', {name: 'Archiv öffnen'}).getAttribute('target'), '_blank');
+        assert.ok((await page.getByRole('link', {name: 'Archiv öffnen'}).getAttribute('href')).includes('/ShiRE/Archiv'));
         await page.evaluate(() => { window.nonJson = true; });
         await page.locator('[name=pdf_enabled]').click();
         await page.waitForFunction(() => document.getElementById('shire-setup-result').textContent.includes('Keine gültige JSON-Antwort'));

@@ -4,7 +4,7 @@ Als Mitglied der Nextcloud-Gruppe **ShiRE Master** verwalten Sie eine gemeinsame
 
 ## Einrichtung öffnen
 
-Beim ersten Öffnen von ShiRE erscheint **ShiRE einrichten**. **Rechnung erstellen** führt zum Rechnungsformular. Bei späteren Aufrufen öffnet sich das Formular direkt. Der Button **Einrichtung** führt dann in das Einrichtungsformular und beendet den aktuellen Rechnungsentwurf.
+Beim ersten Öffnen von ShiRE erscheint **ShiRE einrichten**. **Rechnung erstellen** führt zum Rechnungsformular. **Rechnung erstellen** führt weiterhin direkt zum Formular. Nach erfolgreicher Übernahme öffnet sich bei späteren Aufrufen das Formular direkt. Der Button **Einrichtung** führt dann in das Einrichtungsformular und beendet den aktuellen Rechnungsentwurf.
 
 Das Info-Symbol **ⓘ** auf der Einrichtungsseite öffnet diese Anleitung in einem eigenen Fenster. Die Bedienung des Rechnungsformulars beschreibt die [Benutzeranleitung](user.md).
 
@@ -117,15 +117,15 @@ Die mitgelieferte XML bezeichnet ihr Profil derzeit mit `urn:cen.eu:en16931:2017
 
 Ein zugeordneter Nextcloud-Nutzer darf ShiRE mit den Einstellungen, Vorlagen und dem gemeinsamen Archiv dieses Masters verwenden. Er erhält keinen Einrichtungsbutton und kann weder Einstellungen noch Nutzerzuordnungen ändern.
 
-1. Unter **Weitere Nutzer** einen Namen oder eine Benutzerkennung eingeben und **Suchen** wählen.
-2. In den Ergebnissen beim gewünschten Nutzer **zuordnen** wählen.
-3. Die Zuordnung wird sofort gespeichert; der Nutzer erhält Lesezugriff auf das gemeinsame Archiv in Nextcloud/Dateien und darf ShiRE verwenden.
+1. Unter **Weitere Nutzer** die Auswahlliste **Nutzer zuordnen** öffnen. Bei Bedarf die Liste mit **Nutzer filtern** eingrenzen.
+2. Den gewünschten Nutzer auswählen. Die Zuordnung wird sofort gespeichert; der Nutzer erscheint als Eintrag oberhalb der Auswahl.
+3. Der Nutzer erhält Lesezugriff auf das gemeinsame Archiv in Nextcloud/Dateien und darf ShiRE verwenden.
 
 Die Suche bietet nur lokale Nextcloud-Nutzer an, die nach den Sichtbarkeitsregeln der Installation für Sie sichtbar sind. Master und Nutzer, die bereits einem anderen aktiven Master zugeordnet sind, können nicht ausgewählt werden. Jeder Nutzer kann höchstens einem Master zugeordnet sein.
 
 Alle zugeordneten Nutzer sehen **sämtliche Rechnungen und Arbeitsdateien** dieses gemeinsamen Archivs, auch Rechnungen anderer zugeordneter Nutzer. Es gibt innerhalb eines Master-Bereichs keine getrennten persönlichen Archive.
 
-Mit **deaktivieren** entfernen Sie die Zuordnung sofort. Der Nutzer verliert die ShiRE-Nutzung und den Zugriff auf dieses Archiv; die Dateien bleiben erhalten. Bereits heruntergeladene Kopien werden nicht zurückgerufen.
+Mit **×** am Nutzereintrag entfernen Sie die Zuordnung sofort. Der Nutzer verliert die ShiRE-Nutzung und den Zugriff auf dieses Archiv; die Dateien bleiben erhalten. Bereits heruntergeladene Kopien werden nicht zurückgerufen.
 
 Eine beliebige oder verbliebene Archivfreigabe allein genügt nicht für die ShiRE-Nutzung. Erforderlich ist die aktive, in der Einrichtung gespeicherte Zuordnung oder die aktive Master-Rolle. Andernfalls erscheint ausschließlich **„keine Nutzungsrechte definiert“**.
 
@@ -138,6 +138,8 @@ Verlassen Sie **ShiRE Master**, behalten nur Sie Lesezugriff auf Ihr bisheriges 
 Die Archivbearbeitung betrifft ausschließlich Ihren Master-Bereich. Die Anzeige nennt den bisherigen Archivstand oder **leer**.
 
 **Nummer überspringen:** Eine Nummer im Format `JJ NNN`, beispielsweise `26 010`, eingeben und **Überspringen** wählen. Sie muss größer als der bisherige Archivstand sein. ShiRE legt eine Nummernmarkierung an; diese zählt bei der nächsten Rechnungsnummer, erscheint aber nicht als Rechnung in der Archivliste. Zusätzlich berücksichtigt die Nummernvergabe die Nummer der aktiven Vorlage.
+
+**Archiv öffnen** öffnet `ShiRE/Archiv` in der Files-App in einem neuen Fenster. **Archiv leeren** erscheint direkt daneben, sobald Rechnungs-XML, PDFs oder Nummernmarkierungen vorhanden sind.
 
 **Archiv leeren:** Löscht Rechnungs-XML, PDFs und Nummernmarkierungen Ihres Archivs. Der Dialog verlangt ausdrücklich `ja`. Diese Löschung betrifft auch die gemeinsame Archivsicht Ihrer Slaves. Vorhandene Entwürfe müssen vor der Archivbearbeitung abgeschlossen oder gelöscht werden.
 

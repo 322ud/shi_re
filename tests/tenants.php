@@ -137,6 +137,11 @@ namespace {
     $setup->save(['pdf_enabled' => 'no', 'invoice_mail_recipient' => 'alice@example.org']);
     rejects(fn () => $setup->save(['invoice_mail_recipient' => "a@example.org\r\nBcc: other@example.org"]), 'Mailadresse');
     rejects(fn () => $setup->save(['auto_update_validator' => 'yes']), 'Ungültige');
+    $archiveStatus = new \OCA\ShiRE\Service\ArchiveStatusService($storage);
+    check(!$archiveStatus->hasEntries(), 'Empty archive hides clear action');
+    $storage->getFolder('/')->newFile('old.pdf', 'pdf');
+    check($archiveStatus->hasEntries(), 'PDF-only archive offers clear action');
+    $storage->getFolder('/')->getFile('old.pdf')->delete();
     $storage->getFolder('/')->newFile('26 001.xml', 'alice invoice');
     $session->uid = 'carol';
     check($context->requireAccess() === 'alice' && $context->setting('pdf_enabled') === 'no', 'Slave inherits master settings');
@@ -222,6 +227,14 @@ namespace {
     $session->uid = 'bob'; $request->values = [];
     check($page->index()->template === 'setup', 'First master entry opens setup');
     check($page->index()->template === 'index' && $page->index()->params['setupUrl'] !== '', 'Later entry opens form with setup link');
+    $config->values['migration_complete'] = 'no';
+    check($page->index()->template === 'setup', 'Pending migration reopens setup even after first visit');
+    $request->values = ['view' => 'invoice'];
+    check($page->index()->template === 'index', 'Create invoice bypasses pending migration setup');
+    $request->values = [];
+    check($page->index()->template === 'setup', 'Normal entry still opens setup until migration completes');
+    $config->values['migration_complete'] = 'yes';
+    check($page->index()->template === 'index', 'Completed migration restores direct form entry');
     $request->values = ['view' => 'setup']; check($page->index()->template === 'setup', 'Explicit setup navigation');
     $setup->assign('dave', true); $session->uid = 'dave';
     check($page->index()->template === 'index' && $page->index()->params['setupUrl'] === '', 'Slave cannot select setup via query parameter');

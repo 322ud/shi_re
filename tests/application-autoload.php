@@ -41,5 +41,9 @@ namespace {
         || $registration->middleware !== ['OCA\\ShiRE\\Middleware\\AccessMiddleware']) {
         throw new \RuntimeException('Tenant storage, group events and access middleware must be registered.');
     }
+    $info = simplexml_load_file(__DIR__ . '/../appinfo/info.xml');
+    if ($info === false || !isset($info->types->filesystem)) {
+        throw new \RuntimeException('Filesystem app type is required to register mounts during WebDAV requests.');
+    }
     echo "Application loads through the Nextcloud namespace-to-lib mapping.\n";
 }

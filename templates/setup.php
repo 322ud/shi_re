@@ -23,16 +23,22 @@
     </form>
     <section><h3>Weitere Nutzer</h3>
         <p>Zuordnungen gelten für dieselben Vorlagen, Einstellungen und das gesamte Archiv.</p>
-        <ul><?php foreach ($_['slaves'] as $uid): ?>
-            <li><?php p($uid); ?> <button type="button" data-remove-user="<?php p($uid); ?>">deaktivieren</button></li>
-        <?php endforeach; ?></ul>
-        <form id="shire-user-search"><label>Nutzer suchen <input name="query" minlength="1" required autocomplete="off"></label><button type="submit">Suchen</button><?php $optionHelp('master', 'weitere-nutzer-zuordnen', 'Nutzer zuordnen'); ?></form>
-        <ul id="shire-user-results"></ul>
+        <div id="shire-assigned-users">
+        <?php foreach ($_['slaves'] as $uid): ?>
+            <span class="shire-user-chip" data-uid="<?php p($uid); ?>"><?php p($uid); ?> <button type="button" data-remove-user="<?php p($uid); ?>" aria-label="<?php p($uid . ' entfernen'); ?>">×</button></span>
+        <?php endforeach; ?>
+        </div>
+        <details id="shire-user-picker"><summary>Nutzer zuordnen</summary>
+            <label>Nutzer filtern <input id="shire-user-filter" type="search" autocomplete="off"></label>
+            <ul id="shire-user-results" aria-label="Verfügbare Nutzer"></ul>
+        </details><?php $optionHelp('master', 'weitere-nutzer-zuordnen', 'Nutzer zuordnen'); ?>
     </section>
     <section><h3>Rechnungsarchiv</h3>
-        <p><?php p($_['archiveStatus']); ?> — <?php p($_['folder']); ?>/Archiv (nur lesen)</p>
+        <div class="shire-archive-actions"><span><?php p($_['archiveStatus']); ?> (nur lesen)</span>
+            <a class="button" href="<?php p($_['archiveUrl']); ?>" target="_blank" rel="noopener noreferrer">Archiv öffnen</a>
+            <?php if ($_['archiveHasEntries']): ?><button type="button" data-action="clear_archive">Archiv leeren</button><?php $optionHelp('master', 'rechnungsarchiv-verwalten', 'Archiv leeren'); ?><?php endif; ?>
+        </div>
         <form id="shire-skip-number"><label>Nummer überspringen <input name="number" placeholder="26 001" pattern="[0-9]{2} [0-9]{3}" required></label><button type="submit">Überspringen</button><?php $optionHelp('master', 'rechnungsnummerierung', 'Nummer überspringen'); ?></form>
-        <button type="button" data-action="clear_archive">Archiv leeren</button><?php $optionHelp('master', 'rechnungsarchiv-verwalten', 'Archiv leeren'); ?>
     </section>
     <p id="shire-setup-result" role="status" aria-live="polite"></p>
     <a class="button primary" href="<?php p($_['appUrl']); ?>">Rechnung erstellen</a>

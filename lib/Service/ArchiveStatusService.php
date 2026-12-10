@@ -20,6 +20,15 @@ class ArchiveStatusService {
         return $highest;
     }
 
+    public function hasEntries(): bool {
+        try {
+            foreach ($this->appData->getFolder('/')->getDirectoryListing() as $file) {
+                if (str_ends_with($file->getName(), '.pdf') || preg_match('/^\d{2} \d{3}(?:\.xml)?$/D', $file->getName())) return true;
+            }
+        } catch (NotFoundException) {}
+        return false;
+    }
+
     public function summary(): string {
         try {
             $highest = $this->highestNumber();

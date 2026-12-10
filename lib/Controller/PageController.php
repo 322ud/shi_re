@@ -35,7 +35,9 @@ class PageController extends Controller {
             $this->tenant->register();
             $this->storage->initialize($this->tenant->uid());
             $record = $this->tenant->registry()[$this->tenant->uid()];
-            if (!($record['seen'] ?? false) || $this->request->getParam('view') === 'setup') {
+            if (!($record['seen'] ?? false) || $this->request->getParam('view') === 'setup'
+                || ($this->config->getAppValue('shi_re', 'migration_complete', 'no') !== 'yes'
+                    && $this->request->getParam('view') !== 'invoice')) {
                 $this->tenant->mutate(function (&$records) { $records[$this->tenant->uid()]['seen'] = true; });
                 Util::addScript('shi_re', 'setup');
                 Util::addScript('shi_re', 'readme');
@@ -46,10 +48,12 @@ class PageController extends Controller {
                     'helpDocument' => 'master',
                     'settings' => $record['settings'], 'slaves' => $record['slaves'],
                     'migrationAvailable' => $this->setup->migrationAvailable(),
+                    'archiveHasEntries' => (new \OCA\ShiRE\Service\ArchiveStatusService($this->storage))->hasEntries(),
+                    'archiveUrl' => $this->urls->linkToRoute('files.view.index', ['dir' => '/ShiRE/Archiv']),
                     'archiveStatus' => (new \OCA\ShiRE\Service\ArchiveStatusService($this->storage))->summary(),
                     'systemMailEnabled' => \OCA\ShiRE\Service\InvoiceMailService::systemEnabled($this->config),
                     'folder' => 'ShiRE',
-                    'appUrl' => $this->urls->linkToRoute('shi_re.page.index'),
+                    'appUrl' => $this->urls->linkToRoute('shi_re.page.index', ['view' => 'invoice']),
                     'saveUrl' => $this->urls->linkToRoute('shi_re.setup.save'),
                 ]);
             }
@@ -104,7 +108,7 @@ class PageController extends Controller {
         Util::addScript('shi_re', 'readme');
         return new TemplateResponse('shi_re', 'readme', [
             'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
-            'appUrl' => $this->urls->linkToRoute('shi_re.page.index'),
+            'appUrl' => $this->urls->linkToRoute('shi_re.page.index', ['view' => 'invoice']),
             'document' => in_array($document, ['admin', 'user', 'master', 'developer'], true) ? $document : 'readme',
         ], TemplateResponse::RENDER_AS_BASE);
     }

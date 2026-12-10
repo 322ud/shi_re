@@ -16,7 +16,6 @@ class SetupService {
         private IUserManager $users, private ILockingProvider $locks, private IAppManager $apps) {}
     public function candidates(string $query): array {
         $master = $this->context->requireMaster();
-        if (mb_strlen($query) < 1) return [];
         [$result] = $this->search->search($query, [0], false, 50, 0);
         $event = new AutoCompleteFilterEvent($result, $query, 'file', null, null, [0], 50);
         $this->events->dispatchTyped($event);

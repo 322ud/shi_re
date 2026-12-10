@@ -25,9 +25,6 @@ ShiRE verarbeitet Rechnungen mit einer einzelnen Rechnungsposition und festem Nu
 
 Zukünftige Weiterentwicklungen sind angedacht, aber bisher nicht konkret geplant:
 
-- Rechnungsempfänger aus der Kontakte-App,
-- getrennte Bereiche für mehrere Benutzer,
-- Unterstützung mehrerer Rechnungssteller,
 - Unterstützung anderer Rechnungsnummernformate,
 - Unterstützung mehrerer Rechnungspositionen.
 

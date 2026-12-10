@@ -64,27 +64,51 @@
             input.disabled = false;
         });
     });
-    document.getElementById('shire-user-search').addEventListener('submit', async event => {
-        event.preventDefault();
-        const list = document.getElementById('shire-user-results');
+    const picker = document.getElementById('shire-user-picker');
+    const filter = document.getElementById('shire-user-filter');
+    const list = document.getElementById('shire-user-results');
+    const assigned = document.getElementById('shire-assigned-users');
+    const selected = new Set([...assigned.querySelectorAll('[data-uid]')].map(node => node.dataset.uid));
+    let searchVersion = 0;
+    async function loadUsers() {
+        const version = ++searchVersion;
+        const result = await send({ action: 'search', query: filter.value.trim() }, false);
+        if (!result || version !== searchVersion) return;
         list.replaceChildren();
-        const result = await send({ action: 'search', query: event.target.elements.query.value.trim() }, false);
-        if (!result) return;
-        status.textContent = result.users.length ? 'Sichtbare Nutzer:' : 'Keine verfügbaren Nutzer gefunden.';
-        result.users.forEach(user => {
+        result.users.filter(user => !selected.has(user.uid)).forEach(user => {
             const li = document.createElement('li');
-            li.append(document.createTextNode(user.label + ' (' + user.uid + ') '));
             const button = document.createElement('button');
-            button.type = 'button'; button.textContent = 'zuordnen';
-            button.addEventListener('click', () => send({ action: 'assign', uid: user.uid, enabled: true }));
+            button.type = 'button'; button.textContent = user.label + ' (' + user.uid + ')';
+            button.addEventListener('click', async () => {
+                if (!await send({ action: 'assign', uid: user.uid, enabled: true }, false)) return;
+                selected.add(user.uid);
+                const chip = document.createElement('span');
+                chip.className = 'shire-user-chip'; chip.dataset.uid = user.uid;
+                chip.append(document.createTextNode(user.label + ' '));
+                const remove = document.createElement('button');
+                remove.type = 'button'; remove.textContent = '×'; remove.dataset.removeUser = user.uid;
+                remove.setAttribute('aria-label', user.label + ' entfernen');
+                chip.append(remove); assigned.append(chip); li.remove();
+            });
             li.append(button); list.append(li);
         });
+        status.textContent = list.children.length ? 'Sichtbare Nutzer auswählen.' : 'Keine weiteren verfügbaren Nutzer gefunden.';
+    }
+    picker.addEventListener('toggle', () => { if (picker.open) loadUsers(); });
+    let searchTimer;
+    filter.addEventListener('input', () => {
+        searchVersion++;
+        clearTimeout(searchTimer); searchTimer = setTimeout(loadUsers, 250);
     });
-    root.querySelectorAll('[data-remove-user]').forEach(button => button.addEventListener('click', () => {
-        send({ action: 'assign', uid: button.dataset.removeUser, enabled: false });
-    }));
+    assigned.addEventListener('click', async event => {
+        const button = event.target.closest('[data-remove-user]');
+        if (!button) return;
+        if (!await send({ action: 'assign', uid: button.dataset.removeUser, enabled: false }, false)) return;
+        selected.delete(button.dataset.removeUser); button.closest('[data-uid]').remove();
+        if (picker.open) loadUsers();
+    });
     root.querySelector('[data-action="migrate"]')?.addEventListener('click', () => send({ action: 'migrate' }));
-    root.querySelector('[data-action="clear_archive"]').addEventListener('click', () => {
+    root.querySelector('[data-action="clear_archive"]')?.addEventListener('click', () => {
         if (window.prompt('Alle Rechnungen dieses Archivs endgültig löschen? Zur Bestätigung „ja“ eingeben.') === 'ja') {
             send({ action: 'clear_archive', confirmation: 'ja' });
         }
