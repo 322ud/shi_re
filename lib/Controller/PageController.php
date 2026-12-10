@@ -21,7 +21,8 @@ class PageController extends Controller {
         private \OCP\IConfig $config,
         private \OCA\ShiRE\Service\TenantContext $tenant,
         private \OCA\ShiRE\Service\TenantStorage $storage,
-        private \OCA\ShiRE\Service\SetupService $setup
+        private \OCA\ShiRE\Service\SetupService $setup,
+        private ?\OCA\ShiRE\Service\InvoiceTemplateService $templates = null
     ) {
         parent::__construct($appName, $request);
     }
@@ -44,6 +45,8 @@ class PageController extends Controller {
                 Util::addStyle('shi_re', 'readme');
                 Util::addStyle('shi_re', 'setup');
                 return new TemplateResponse('shi_re', 'setup', [
+                    'templateStatus' => $this->templates?->tenantTemplateStatus(),
+                    'messages' => $this->setup->messages(),
                     'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
                     'helpDocument' => 'master',
                     'settings' => $record['settings'], 'slaves' => $record['slaves'],

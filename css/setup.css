@@ -12,3 +12,9 @@
 .shire-user-chip { display: inline-flex; align-items: center; background: #e5eff5; border-radius: 16px; padding-left: 10px; }
 .shire-user-chip button { min-height: 24px; padding: 0 8px; margin: 0; background: transparent; border: 0; }
 .shire-archive-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.shire-template-table { overflow-x: auto; }
+.shire-template-table th, .shire-template-table td { padding: 6px 12px 6px 0; text-align: left; }
+#shire-setup-messages { background: #eee; padding: 12px; }
+#shire-setup-log { max-height: 240px; overflow: auto; list-style: none; padding: 0; white-space: pre-wrap; }
+.shire-message-error, .shire-template-error { color: #a00018; }

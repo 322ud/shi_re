@@ -14,6 +14,14 @@ class SetupService {
     public function __construct(private TenantContext $context, private TenantStorage $storage,
         private IConfig $config, private ISearch $search, private IEventDispatcher $events,
         private IUserManager $users, private ILockingProvider $locks, private IAppManager $apps) {}
+    public function messages(): array { return $this->context->registry()[$this->context->requireMaster()]['messages'] ?? []; }
+    public function log(string $message, bool $error = false): void {
+        $master = $this->context->requireMaster();
+        $this->context->mutate(function (&$records) use ($master, $message, $error) {
+            $records[$master]['messages'][] = ['time' => gmdate('c'), 'message' => mb_substr($message, 0, 4000), 'error' => $error];
+            $records[$master]['messages'] = array_slice($records[$master]['messages'], -100);
+        });
+    }
     public function candidates(string $query): array {
         $master = $this->context->requireMaster();
         [$result] = $this->search->search($query, [0], false, 50, 0);

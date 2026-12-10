@@ -26,6 +26,18 @@
                 throw new Error('Keine gültige JSON-Antwort. Bitte App-Update und Routenregistrierung prüfen lassen.');
             }
             const result = await response.json();
+            if (result.messages) {
+                const log = document.getElementById('shire-setup-log');
+                log?.replaceChildren(...result.messages.map(entry => {
+                    const li = document.createElement('li'); li.textContent = entry.time + ' ' + entry.message;
+                    if (entry.error) li.className = 'shire-message-error';
+                    return li;
+                }));
+                if (log) log.scrollTop = log.scrollHeight;
+            }
+            if ((!response.ok || !result.success) && ['activate_templates', 'restore_templates'].includes(data.action)) {
+                window.location.reload(); return;
+            }
             if (!response.ok || !result.success) throw new Error(result.error || 'Speichern fehlgeschlagen.');
             status.textContent = 'Gespeichert.';
             if (reload) window.location.reload();
@@ -107,6 +119,8 @@
         selected.delete(button.dataset.removeUser); button.closest('[data-uid]').remove();
         if (picker.open) loadUsers();
     });
+    root.querySelector('[data-action="activate_templates"]')?.addEventListener('click', () => send({action: 'activate_templates'}));
+    root.querySelector('[data-action="restore_templates"]')?.addEventListener('click', () => send({action: 'restore_templates'}));
     root.querySelector('[data-action="migrate"]')?.addEventListener('click', () => send({ action: 'migrate' }));
     root.querySelector('[data-action="clear_archive"]')?.addEventListener('click', () => {
         if (window.prompt('Alle Rechnungen dieses Archivs endgültig löschen? Zur Bestätigung „ja“ eingeben.') === 'ja') {

@@ -2,6 +2,9 @@
 
 ## 0.6.0 – noch nicht veröffentlicht
 
+- Vorlagenänderungen in Config werden erst nach ausdrücklicher Prüfung und Aktivierung verwendet; der aktive Satz bleibt separat erhalten. Wiederherstellung fehlerhafter Änderungen, Vorlagenübersicht und persistenter Meldungsbereich in der Master-Einrichtung ergänzt.
+- Temporäre Nextcloud-Protokollierung für Config-Uploads entfernt.
+
 - Eigener Scanner für die eingebundenen Master-Ordner: relative Vorlagendateinamen werden im Dateicache erfasst, statt vom Scanner des Datenverzeichnisses übersprungen zu werden (WebDAV-Upload mit HTTP 404).
 
 - Dateisystem-App-Typ registriert, damit die Master-/Slave-Einbindungen auch bei Files-/WebDAV-Anfragen geladen werden. Für bereits installierte 0.6.0 ist die Aktualisierung des gespeicherten App-Typs dokumentiert.

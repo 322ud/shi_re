@@ -2,9 +2,20 @@
 <div id="shire-setup" class="section" data-save-url="<?php p($_['saveUrl']); ?>">
     <h2>ShiRE einrichten</h2>
     <p>Gemeinsame Konfiguration für Sie und Ihre zugeordneten Nutzer.</p>
+    <section id="shire-template-status"><h3>Eigene Vorlagen<?php $optionHelp('master', 'eigene-vorlagen-aktivieren', 'Vorlagen aktivieren'); ?></h3>
+    <?php $templateStatus = $_['templateStatus'] ?? null; if ($templateStatus): ?>
+        <p>Aktiver Vorlagensatz: geprüft am <?php p($templateStatus['checked']); ?>.</p>
+        <div class="shire-template-table"><table><thead><tr><th>Aktive Vorlage</th><th>Quelle</th><th>Upload-Datum</th><th>Config</th></tr></thead><tbody>
+        <?php foreach ($templateStatus['rows'] as $row): ?>
+            <tr><td><?php p($row['name']); ?></td><td><?php p($row['source']); ?></td><td><?php p($row['source'] === 'Standardvorlage' ? '–' : $row['date']); ?></td><td><?php p($row['changed'] ? 'geändert (noch nicht aktiviert)' : 'unverändert'); ?></td></tr>
+        <?php endforeach; ?></tbody></table></div>
+        <?php if ($templateStatus['changed']): ?><p>Geänderte Vorlagen (noch nicht aktiviert)</p><button type="button" data-action="activate_templates">aktivieren</button><?php endif; ?>
+        <?php if ($templateStatus['error'] !== ''): ?><p class="shire-template-error"><?php p($templateStatus['error']); ?></p><button type="button" data-action="restore_templates">Geltende Vorlagen wiederherstellen</button><?php endif; ?>
+    <?php endif; ?>
     <p>Vorlagen: <strong><?php p($_['folder']); ?>/Config</strong> in Nextcloud/Dateien.
         Verwenden Sie XRechnung.xml, XRechnung.odt, XRechnung.tsv sowie Storno.xml, Storno.odt und Storno.tsv.
         Fehlende Dateien werden durch die Standardvorlagen aus shi_re_config ersetzt.<?php $optionHelp('master', 'vorlagen-und-ablage', 'Vorlagen'); ?></p>
+    </section>
     <?php if ($_['migrationAvailable']): ?>
     <section><h3>Bisherige Daten übernehmen</h3>
         <p>Die bisherigen Einstellungen, Vorlagen und archivierten Rechnungen können einmalig von einem Master übernommen werden.</p>
@@ -40,6 +51,9 @@
         </div>
         <form id="shire-skip-number"><label>Nummer überspringen <input name="number" placeholder="26 001" pattern="[0-9]{2} [0-9]{3}" required></label><button type="submit">Überspringen</button><?php $optionHelp('master', 'rechnungsnummerierung', 'Nummer überspringen'); ?></form>
     </section>
+    <section id="shire-setup-messages"><h3>Meldungsbereich<?php $optionHelp('master', 'meldungsbereich', 'Meldungsbereich'); ?></h3><ol id="shire-setup-log" aria-live="polite">
+        <?php foreach ($_['messages'] ?? [] as $entry): ?><li class="<?php p($entry['error'] ? 'shire-message-error' : ''); ?>"><?php p($entry['time'] . ' ' . $entry['message']); ?></li><?php endforeach; ?>
+    </ol></section>
     <p id="shire-setup-result" role="status" aria-live="polite"></p>
     <a class="button primary" href="<?php p($_['appUrl']); ?>">Rechnung erstellen</a>
 </div>

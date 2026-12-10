@@ -44,6 +44,11 @@ class TenantStorage implements IAppData {
         if (!$home->nodeExists($name)) $home->newFolder($name);
         elseif (!($home->get($name) instanceof Folder)) throw new \RuntimeException('Der Ablageordner ist durch eine Datei belegt.');
     }
+    public function templateStore(string $master): Folder {
+        $path = $this->path($master) . '/active-templates';
+        if (!$this->root->nodeExists($path)) $this->root->newFolder($path);
+        return $this->root->get($path);
+    }
     public function archiveNode(): Folder { return $this->node($this->context->requireAccess(), 'archiv'); }
     public function getFolder(string $name): ISimpleFolder {
         $folder = $this->archiveNode();

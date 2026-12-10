@@ -60,7 +60,7 @@ Unter **Nextcloud/Dateien → ShiRE** finden Sie die Ordner **Config** und **Arc
 | `XRechnung.odt`, `Storno.odt` | PDF-Layout und Platzhalter | 10 MiB |
 | `XRechnung.tsv`, `Storno.tsv` | Zuordnung der ODT-Platzhalter zu XML-Feldern | 256 KiB |
 
-Vorhandene Dateien werden automatisch verwendet. Jede fehlende Datei wird einzeln durch die entsprechende Standardvorlage aus `shi_re_config` ersetzt. Ohne gesondert eingerichtetes Standardverzeichnis verwendet ShiRE die mitgelieferten Vorlagen.
+Hochgeladene oder bearbeitete Dateien werden erst nach erfolgreicher Aktivierung verwendet. Jede fehlende Datei wird einzeln durch die entsprechende Standardvorlage aus `shi_re_config` ersetzt. Ohne gesondert eingerichtetes Standardverzeichnis verwendet ShiRE die mitgelieferten Vorlagen.
 
 Bei aktiver PDF-Erzeugung prüft ShiRE die Konsistenz von XML, ODT und TSV. Bei inaktiver PDF-Erzeugung wird die XML-Verarbeitung geprüft. Eine fehlerhafte vorhandene Vorlage führt zu einer Fehlermeldung; sie wird nicht stillschweigend durch eine Standardvorlage ersetzt. Die Vorlagenprüfung ersetzt keine Prüfung einer konkreten Rechnung auf XRechnung-, ZUGFeRD- oder PDF/A-Konformität.
 
@@ -144,3 +144,17 @@ Die Archivbearbeitung betrifft ausschließlich Ihren Master-Bereich. Die Anzeige
 **Archiv leeren:** Löscht Rechnungs-XML, PDFs und Nummernmarkierungen Ihres Archivs. Der Dialog verlangt ausdrücklich `ja`. Diese Löschung betrifft auch die gemeinsame Archivsicht Ihrer Slaves. Vorhandene Entwürfe müssen vor der Archivbearbeitung abgeschlossen oder gelöscht werden.
 
 Die normale Auswahl, Anzeige und Verwendung archivierter Rechnungen beschreibt die [Benutzeranleitung](user.md#rechnungsarchiv).
+
+## Eigene Vorlagen aktivieren
+
+Der Bereich **Eigene Vorlagen** zeigt den aktiven, geprüften Vorlagensatz, seine Quellen und Upload-Zeitpunkte. Nextclouds Upload-Zeit wird verwendet, nicht das vom Original übernommene Änderungsdatum. Fehlt diese Information, steht dort **nicht bekannt**; Standardvorlagen haben kein Upload-Datum.
+
+Änderungen in **Config** erscheinen als **Geänderte Vorlagen (noch nicht aktiviert)**. Es gibt keine automatische Prüfung nach Uploads. **aktivieren** prüft XML-Verarbeitung sowie ODT-/TSV-Zuordnung für XRechnung und Storno. Erst nach vollständigem Erfolg wird der gesamte Satz aktiviert. Fehlende Dateien werden dabei aus den Standardvorlagen ergänzt. Laufende Rechnungsentwürfe müssen vorher abgeschlossen werden. Diese technische Prüfung ersetzt keine vollständige XRechnung- oder PDF/A-Konformitätsprüfung.
+
+Bei einem Fehler bleibt der bisherige aktive Satz verfügbar. Im Hauptbereich erscheint **Geltende Vorlagen wiederherstellen**: Der Button überschreibt die geänderten sechs Vorlagendateien in Config mit dem aktiven Stand und ergänzt dort fehlende Dateien. Nicht aktivierte Änderungen werden dabei verworfen; andere Dateien bleiben bestehen.
+
+Beim ersten Start nach Einführung dieser Funktion wird der vorhandene gültige Vorlagensatz einmalig geprüft und als Ausgangsstand gesichert. Ist er ungültig, bilden die geprüften Standardvorlagen den Ausgangsstand; die Dateien in Config bleiben als Änderungen erhalten. Danach werden Uploads ausschließlich über **aktivieren** übernommen.
+
+## Meldungsbereich
+
+Der graue Meldungsbereich protokolliert Verwaltungsaktionen dieser Master-Einrichtung, die einzelnen Vorlagenprüfungen und Fehler. Die letzten 100 Meldungen bleiben über das Neuladen hinaus erhalten und sind nur in der Master-Einrichtung sichtbar. Erfolgreiche Prüfungen beziehen sich auf den tatsächlich aktivierten Dateiinhalt.

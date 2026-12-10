@@ -7,6 +7,8 @@ const assert = require('node:assert/strict');
         function p($value) { echo htmlspecialchars((string)$value, ENT_QUOTES); }
         $_ = ['readmeUrl' => '/nextcloud/index.php/apps/shi_re/readme', 'helpDocument' => 'master', 'saveUrl' => '/nextcloud/index.php/apps/shi_re/setup', 'appUrl' => '/nextcloud/index.php/apps/shi_re/',
             'settings' => ['validation_enabled' => 'yes', 'pdf_enabled' => 'yes', 'xml_embedding' => 'yes', 'pdf_validation' => 'yes', 'invoice_mail_enabled' => 'no', 'invoice_mail_recipient' => ''],
+            'templateStatus' => ['checked' => '2026-12-10', 'changed' => true, 'error' => 'XRechnung: invalid', 'rows' => [['name' => 'XRechnung.xml', 'source' => 'Eigene Vorlage', 'date' => 'nicht bekannt', 'changed' => true]]],
+            'messages' => [['time' => '2026-12-10', 'message' => '<b>Prüffehler</b>', 'error' => true]],
             'slaves' => ['carol'], 'migrationAvailable' => true, 'folder' => 'ShiRE', 'archiveStatus' => 'leer', 'archiveHasEntries' => false, 'archiveUrl' => '/nextcloud/index.php/apps/files/?dir=/ShiRE/Archiv', 'systemMailEnabled' => true];
         require 'templates/setup.php';
     `], {encoding: 'utf8'});
@@ -21,6 +23,10 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator('#shire-setup').evaluate(el => getComputedStyle(el).overflowY), 'auto');
         assert.equal(await page.locator('#shire-settings .shire-option-help').count(), 6);
 
+        assert.equal(await page.locator('#shire-setup-log b').count(), 0, 'Log content is escaped');
+        assert.equal(await page.locator('#shire-template-status [data-action=restore_templates]').count(), 1, 'Restore belongs to main template area');
+        assert.equal(await page.locator('#shire-setup-messages button').count(), 0);
+        assert.equal(await page.locator('[data-action=activate_templates]').count(), 1);
         const help = page.getByRole('link', {name: 'Master-Anleitung (neues Fenster)', exact: true});
         assert.equal(await help.getAttribute('href'), '/nextcloud/index.php/apps/shi_re/readme?document=master#h-einrichtung-offnen');
         assert.equal(await help.locator('svg circle').count(), 2, 'Help uses the existing circled-i icon');

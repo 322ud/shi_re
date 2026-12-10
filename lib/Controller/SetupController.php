@@ -13,17 +13,32 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 class SetupController extends Controller {
     public function __construct(string $appName, IRequest $request, private TenantContext $context,
-        private TenantStorage $storage, private SetupService $setup, private ValidationProofService $proof) {
+        private TenantStorage $storage, private SetupService $setup, private ValidationProofService $proof,
+        private ?\OCA\ShiRE\Service\InvoiceTemplateService $templates = null) {
         parent::__construct($appName, $request);
     }
     #[NoAdminRequired]
     #[Route(Route::TYPE_FRONTPAGE, verb: 'POST', url: '/setup')]
     public function save(): JSONResponse {
         $master = $this->context->requireMaster();
+        $action = (string)$this->request->getParam('action');
+        $labels = ['settings' => 'Einstellungen speichern', 'assign' => 'Nutzerzuordnung ändern',
+            'migrate' => 'Bisherige Daten übernehmen', 'clear_archive' => 'Archiv leeren', 'skip_number' => 'Nummer überspringen',
+            'activate_templates' => 'Vorlagen prüfen und aktivieren', 'restore_templates' => 'Geltende Vorlagen wiederherstellen'];
         try {
             $this->context->register();
             $this->storage->initialize($master);
             switch ($this->request->getParam('action')) {
+                case 'activate_templates':
+                case 'restore_templates':
+                    $this->setup->log($labels[$action] . ': gestartet.');
+                    $this->proof->locked(function () use ($action) {
+                        if ($this->storage->getFolder('/')->fileExists('draft.json')) throw new \RuntimeException('Bitte zuerst den Entwurf abschließen oder löschen.');
+                        if ($this->templates === null) throw new \RuntimeException('Vorlagendienst nicht verfügbar.');
+                        if ($action === 'activate_templates') $this->templates->activateTenantTemplates();
+                        else $this->templates->restoreTenantTemplates();
+                    });
+                    break;
                 case 'search': return new JSONResponse(['success' => true, 'users' => $this->setup->candidates((string)$this->request->getParam('query'))]);
                 case 'assign':
                     $enabled = $this->request->getParam('enabled');
@@ -53,9 +68,17 @@ class SetupController extends Controller {
                     }); break;
                 default: throw new \InvalidArgumentException('Unbekannte Aktion.');
             }
-            return new JSONResponse(['success' => true]);
+            $detail = match ($action) {
+                'settings' => ' (' . json_encode($this->request->getParam('settings'), JSON_UNESCAPED_UNICODE) . ')',
+                'assign' => ' (' . (string)$this->request->getParam('uid') . ': ' . ($this->request->getParam('enabled') ? 'zugeordnet' : 'entfernt') . ')',
+                'skip_number' => ' (' . (string)$this->request->getParam('number') . ')',
+                default => '',
+            };
+            $this->setup->log(($labels[$action] ?? $action) . $detail . ': erfolgreich.');
+            return new JSONResponse(['success' => true, 'messages' => $this->setup->messages()]);
         } catch (\Throwable $e) {
-            return new JSONResponse(['success' => false, 'error' => $e->getMessage()], 400);
+            $this->setup->log(($labels[$action] ?? 'Aktion') . ': ' . $e->getMessage(), true);
+            return new JSONResponse(['success' => false, 'error' => $e->getMessage(), 'messages' => $this->setup->messages()], 400);
         }
     }
 }

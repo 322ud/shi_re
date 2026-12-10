@@ -199,3 +199,5 @@ und [Node::move](https://github.com/nextcloud/server/blob/master/lib/public/File
 Die automatisierten Tests simulieren Nextcloud-Dateizugriffe. Ein Integrationstest
 in einer laufenden Nextcloud-Installation (Datei-ID vor/nach Umbenennung,
 Archivinhalt, Entfernung von `draft.xml`, Mailversand) steht noch aus.
+
+Aktive Vorlagensätze liegen als SHA-256-adressierte JSON-Dateien unter `appdata_<Instanz>/shi_re_<Master>/active-templates`, außerhalb der Files-Mounts. Erst nach vollständiger Prüfung wird der Zeiger im Tenant-Register umgeschaltet. Config bleibt der bearbeitbare Kandidat. Die bestehenden Setup-POST-Aktionen wurden um `activate_templates` und `restore_templates` erweitert; keine neue Route nötig. Die Ausführung verwendet den Rechnungs-Lock und verweigert Änderungen bei offenem Entwurf. Die temporäre WebDAV-Upload-Diagnose wurde entfernt. Live-Prüfung der neuen Aktionen mit Sitzung/CSRF steht aus.

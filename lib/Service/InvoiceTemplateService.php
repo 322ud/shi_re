@@ -86,11 +86,10 @@ class InvoiceTemplateService {
         return $this->snapshot = $bundle;
     }
 
-    private function tenantBundle(): array {
-        if ($this->snapshot !== null) return $this->snapshot;
+    private function candidateBundle(bool $defaultsOnly = false): array {
         $base = rtrim($this->config->getSystemValueString('shi_re_config', $this->apps->getAppPath(Application::APP_ID) . '/config'), '/');
         $master = $this->tenant->master();
-        $folder = $master !== null && isset($this->tenant->registry()[$master]) ? $this->tenantStorage->node($master, 'config') : null;
+        $folder = !$defaultsOnly && $master !== null && isset($this->tenant->registry()[$master]) ? $this->tenantStorage->node($master, 'config') : null;
         $bundle = [];
         foreach (self::FILES as $key => $name) {
             $limit = str_ends_with($name, '.odt') ? 10485760 : (str_ends_with($name, '.xml') ? 2097152 : 262144);
@@ -100,13 +99,116 @@ class InvoiceTemplateService {
             if (!is_string($content)) throw new \RuntimeException('Vorlage fehlt: ' . $name);
             if (strlen($content) > $limit) throw new \RuntimeException('Vorlage zu groß: ' . $name);
             $bundle[$key] = $content;
-            if ($folder !== null && $folder->nodeExists($name)) $bundle['files'][$key] = ['name' => $name];
+            if ($folder !== null && $folder->nodeExists($name)) {
+                $info = method_exists($file, 'getFileInfo') ? $file->getFileInfo() : $file;
+                $uploaded = method_exists($info, 'getUploadTime') ? $info->getUploadTime() : 0;
+                $bundle['files'][$key] = ['name' => $name, 'date' => $uploaded ? gmdate('d.m.Y H:i', $uploaded) . ' UTC' : 'nicht bekannt'];
+            }
         }
-        // Missing files fall back individually; invalid custom files never silently issue a different invoice.
-        try { $this->checkBundle($bundle); }
-        catch (\Throwable $e) { $this->tenantError = $e->getMessage(); throw $e; }
-        $bundle['version'] = hash('sha256', implode('', array_intersect_key($bundle, self::FILES)));
+        $bundle['version'] = hash('sha256', serialize(array_intersect_key($bundle, self::FILES)));
+        return $bundle;
+    }
+
+    private function tenantBundle(): array {
+        if ($this->snapshot !== null) return $this->snapshot;
+        $master = $this->tenant->requireAccess();
+        $record = $this->tenant->registry()[$master] ?? [];
+        $version = $record['active_templates'] ?? '';
+        if ($version === '') {
+            // One-time adoption preserves templates already used before activation was introduced.
+            try { $bundle = $this->candidateBundle(); $this->validateActivation($bundle); }
+            catch (\Throwable) { $bundle = $this->candidateBundle(true); $this->validateActivation($bundle); }
+            $this->storeActive($master, $bundle, true);
+            $version = $this->tenant->registry()[$master]['active_templates'];
+        }
+        $json = $this->tenantStorage->templateStore($master)->get($version . '.json')->getContent();
+        if (!hash_equals($version, hash('sha256', $json))) throw new \RuntimeException('Aktiver Vorlagensatz ist beschädigt.');
+        $bundle = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+        foreach (self::FILES as $key => $name) {
+            $bundle[$key] = base64_decode($bundle[$key], true);
+            if (!is_string($bundle[$key])) throw new \RuntimeException('Aktive Vorlage beschädigt: ' . $name);
+        }
+        $this->checkBundle($bundle);
+        $bundle['version'] = $version;
         return $this->snapshot = $bundle;
+    }
+
+    private function validateActivation(array $bundle, bool $report = false): void {
+        foreach (['' => 'XRechnung', 'storno_' => 'Storno'] as $prefix => $label) {
+            try {
+                $this->consistency->checkXml($bundle[$prefix . 'xml'], $prefix === '' ? null : $bundle['xml']);
+                if ($report) $this->templateLog($label . ': XML-Verarbeitung erfolgreich geprüft.');
+                $this->consistency->check(['xml' => $bundle[$prefix . 'xml'], 'odt' => $bundle[$prefix . 'odt'],
+                    'mapping' => $bundle[$prefix . 'mapping']], templateCheck: $prefix !== '');
+                if ($report) $this->templateLog($label . ': ODT, TSV und Feldzuordnung erfolgreich geprüft.');
+            } catch (\Throwable $e) { throw new \RuntimeException($label . ': ' . $e->getMessage(), 0, $e); }
+        }
+    }
+
+    private function templateLog(string $message): void {
+        $master = $this->tenant->requireMaster();
+        $this->tenant->mutate(function (&$records) use ($master, $message) {
+            $records[$master]['messages'][] = ['time' => gmdate('c'), 'message' => $message, 'error' => false];
+            $records[$master]['messages'] = array_slice($records[$master]['messages'], -100);
+        });
+    }
+
+    private function storeActive(string $master, array $bundle, bool $initial = false): void {
+        $stored = ['files' => $bundle['files'] ?? [], 'checked_at' => gmdate('c')];
+        foreach (self::FILES as $key => $name) $stored[$key] = base64_encode($bundle[$key]);
+        $json = json_encode($stored, JSON_THROW_ON_ERROR);
+        $version = hash('sha256', $json);
+        $folder = $this->tenantStorage->templateStore($master);
+        if (!$folder->nodeExists($version . '.json')) {
+            try { $folder->newFile($version . '.json', $json); }
+            catch (\OCP\Files\NotPermittedException $e) { if (!$folder->nodeExists($version . '.json')) throw $e; }
+        }
+        $this->tenant->mutate(function (&$records) use ($master, $version, $initial) {
+            if ($initial && !empty($records[$master]['active_templates'])) return;
+            $records[$master]['active_templates'] = $version;
+            $records[$master]['template_error'] = '';
+        });
+        $this->snapshot = null;
+    }
+
+    public function activateTenantTemplates(): void {
+        $master = $this->tenant->requireMaster();
+        $this->tenantBundle();
+        try {
+            $bundle = $this->candidateBundle();
+            $this->validateActivation($bundle, true);
+            $this->storeActive($master, $bundle);
+        } catch (\Throwable $e) {
+            $this->tenant->mutate(function (&$records) use ($master, $e) { $records[$master]['template_error'] = $e->getMessage(); });
+            throw $e;
+        }
+    }
+
+    public function restoreTenantTemplates(): void {
+        $master = $this->tenant->requireMaster();
+        $bundle = $this->tenantBundle();
+        $folder = $this->tenantStorage->node($master, 'config');
+        foreach (self::FILES as $key => $name) {
+            if ($folder->nodeExists($name)) {
+                if ($folder->get($name)->getContent() !== $bundle[$key]) $folder->get($name)->putContent($bundle[$key]);
+            } else $folder->newFile($name, $bundle[$key]);
+        }
+        $this->tenant->mutate(function (&$records) use ($master) { $records[$master]['template_error'] = ''; });
+    }
+
+    public function tenantTemplateStatus(): array {
+        $active = $this->tenantBundle();
+        $rows = []; $changed = false;
+        try { $candidate = $this->candidateBundle(); }
+        catch (\Throwable) { $candidate = []; $changed = true; }
+        foreach (self::FILES as $key => $name) {
+            $different = !isset($candidate[$key]) || $candidate[$key] !== $active[$key];
+            $changed = $changed || $different;
+            $rows[] = ['name' => $name, 'source' => isset($active['files'][$key]) ? 'Eigene Vorlage' : 'Standardvorlage',
+                'date' => $active['files'][$key]['date'] ?? 'nicht bekannt', 'changed' => $different];
+        }
+        return ['rows' => $rows, 'changed' => $changed, 'checked' => $active['checked_at'] ?? '',
+            'error' => $this->tenant->registry()[$this->tenant->requireMaster()]['template_error'] ?? ''];
     }
 
     /** Read stored contents even when the set is inactive, for later corrections. */
@@ -135,7 +237,7 @@ class InvoiceTemplateService {
             try { $bundle = $this->current(); }
             catch (\Throwable $e) { return ['ok' => false, 'version' => '', 'detail' => 'Vorlagenfehler', 'error' => $e->getMessage()]; }
             return ['ok' => $this->tenantError === '', 'version' => substr($bundle['version'], 0, 12),
-                'detail' => 'config / Standardvorlagen', 'error' => $this->tenantError];
+                'detail' => 'aktiver geprüfter Vorlagensatz', 'error' => $this->tenantError];
         }
         $this->syncCheckMode();
         $version = $this->config->getAppValue(Application::APP_ID, 'pdf_template_version', '');
