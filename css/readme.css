@@ -69,3 +69,11 @@ margin: 0;
 .shire-readme-dialog-panel > .shire-readme-viewer { height: calc(100% - 70px); max-height: none; margin: 0; border: 0; border-radius: 0; }
 
 .shire-document-image { display: block; max-width: 100%; height: auto; margin: 12px 0; }
+
+.shire-option-help { display: inline-flex; vertical-align: middle; align-items: center; margin-left: 8px; color: inherit; }
+.shire-option-help:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+:is(#shire-system-admin, #shire-setup) .shire-option { margin: 0; line-height: 1.5; }
+:is(#shire-system-admin, #shire-setup) .shire-option label { display: inline; margin: 0; padding: 0; }
+:is(#shire-system-admin, #shire-setup) .shire-option input[type="checkbox"] { appearance: auto; width: 14px; height: 14px; min-height: 0; padding: 0; margin: 0 4px 0 0; vertical-align: baseline; }
+.shire-component { line-height: 1.5; }
+#shire-install-validator[hidden] { display: none; }

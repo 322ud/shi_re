@@ -1,5 +1,5 @@
-#shire-setup { max-width: 950px; padding: 24px; }
+#shire-setup { width: 100%; max-width: 950px; min-height: 0; max-height: calc(100dvh - var(--header-height, 50px) - 16px); overflow: auto; box-sizing: border-box; padding: 24px; background: #fff; color: #222; }
 #shire-setup section, #shire-settings { margin: 24px 0; }
-#shire-setup label { display: block; margin: 10px 0; }
+#shire-setup label { display: inline-block; margin: 0; }
 #shire-setup li { margin: 8px 0; }
 #shire-setup-result { white-space: pre-wrap; }

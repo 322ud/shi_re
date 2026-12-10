@@ -145,7 +145,7 @@ Unter **Einstellungen → Nutzeroberfläche**:
 
 ## Komponenten
 
-Die Administration zeigt die installierten Versionen von INValidator, LibreOffice, Java, MustangCLI und veraPDF. **Systemprüfung wiederholen** lädt die Prüfwerte neu. **INValidator installieren / aktualisieren** bleibt eine administrative Aktion.
+Die Administration zeigt die installierten Versionen von INValidator, LibreOffice, Java, MustangCLI und veraPDF. **Systemprüfung wiederholen** lädt die Prüfwerte neu. Direkt hinter INValidator steht **installieren**, solange die Komponente fehlt. Bei installierter Komponente erscheint **manuell aktualisieren** nur, wenn **INValidator automatisch aktualisieren** ausgeschaltet ist.
 
 Die Bedienung der Rechnungsschalter und die Archivbearbeitung beschreibt die [Master-Anleitung](master.md).
 

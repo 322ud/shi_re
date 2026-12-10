@@ -15,6 +15,12 @@ const assert = require('node:assert/strict');
         const page = await browser.newPage(); const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.setContent(html);
+        await page.addStyleTag({path: 'css/setup.css'});
+        await page.addStyleTag({path: 'css/readme.css'});
+        assert.equal(await page.locator('#shire-setup').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+        assert.equal(await page.locator('#shire-setup').evaluate(el => getComputedStyle(el).overflowY), 'auto');
+        assert.equal(await page.locator('#shire-settings .shire-option-help').count(), 6);
+
         const help = page.getByRole('link', {name: 'Master-Anleitung (neues Fenster)', exact: true});
         assert.equal(await help.getAttribute('href'), '/nextcloud/index.php/apps/shi_re/readme?document=master#h-einrichtung-offnen');
         assert.equal(await help.locator('svg circle').count(), 2, 'Help uses the existing circled-i icon');

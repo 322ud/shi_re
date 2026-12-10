@@ -17,7 +17,11 @@
         input.disabled = true;
         const key = input.dataset.setting;
         const path = key === 'allow_draft_deletion' ? '/admin/draft/settings' : '/admin/validator/settings';
-        try { await post(path, { [key]: input.checked }); output.textContent = 'Gespeichert.'; }
+        try { await post(path, { [key]: input.checked }); output.textContent = 'Gespeichert.';
+            if (key === 'auto_update') {
+                const install = document.getElementById('shire-install-validator');
+                install.hidden = install.dataset.installed === 'yes' && input.checked;
+            } }
         catch (error) { input.checked = !input.checked; output.textContent = error.message; }
         finally { input.disabled = false; }
     }));
