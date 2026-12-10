@@ -12,6 +12,7 @@ class PdfDependencyService {
         private PdfWorkspace $workspace,
         private InvoiceTemplateService $templates,
         private TemplateConsistencyService $consistency,
+        private ?TenantContext $tenant = null,
     ) {}
 
     public function setPdfEnabled(bool $enabled): void {
@@ -143,7 +144,7 @@ class PdfDependencyService {
             $checks['mustang']['detail'] .= ' Java: ' . $checks['java']['detail'];
         }
         $pdfEnabled = $checks['libreoffice']['ok']
-            && $this->config->getAppValue('shi_re', 'pdf_enabled', 'yes') === 'yes';
+            && ($this->tenant?->setting('pdf_enabled', 'yes') ?? $this->config->getAppValue('shi_re', 'pdf_enabled', 'yes')) === 'yes';
         $this->templates->setPdfMode($pdfEnabled);
         try {
             $bundle = $this->templates->current();
@@ -155,9 +156,9 @@ class PdfDependencyService {
             'customTemplatesStatus' => $checks['templates']['detail'],
             'templateVersion' => $bundle['version'] ?? null,
             'xmlEmbedding' => $pdfEnabled && $checks['mustang']['ok'] && $checks['java']['ok']
-                && $this->config->getAppValue('shi_re', 'xml_embedding', 'yes') === 'yes',
+                && ($this->tenant?->setting('xml_embedding', 'yes') ?? $this->config->getAppValue('shi_re', 'xml_embedding', 'yes')) === 'yes',
             'pdfaVerification' => $pdfEnabled && $checks['verapdf']['ok']
-                && $this->config->getAppValue('shi_re', 'pdf_validation', 'yes') === 'yes'];
+                && ($this->tenant?->setting('pdf_validation', 'yes') ?? $this->config->getAppValue('shi_re', 'pdf_validation', 'yes')) === 'yes'];
     }
 
     private function mustangVersion(string $path): string {

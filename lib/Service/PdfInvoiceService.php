@@ -14,6 +14,7 @@ class PdfInvoiceService {
         private PdfWorkspace $workspace,
         private IConfig $config,
         private ?ProgressService $progress = null,
+        private ?TenantContext $tenant = null,
     ) {}
 
     /** Aufrufer muss exakt diese XML-Bytes serverseitig zur PDF-Erzeugung freigegeben haben. */
@@ -63,7 +64,7 @@ class PdfInvoiceService {
                 $this->progress?->start('PDF-Metadaten werden ergänzt …');
                 $metadata = new PdfMetadataService();
                 $this->write($dir . '/metadata.xml', $metadata->properties($values['{{DocumentType}}'], $status['versions'] ?? [],
-                    $this->config->getAppValue('shi_re', 'validation_enabled', 'yes') === 'yes' ? $validatorVersions : [],
+                    ($this->tenant?->setting('validation_enabled', 'yes') ?? $this->config->getAppValue('shi_re', 'validation_enabled', 'yes')) === 'yes' ? $validatorVersions : [],
                     !empty($status['pdfaVerification']), $author));
                 $this->runner->run([$tools['java'], '-Djava.awt.headless=true', '-cp',
                     $metadata->classPath($tools['mustang']), 'ShiRePdfMetadata',

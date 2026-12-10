@@ -26,11 +26,6 @@ class Admin implements ISettings {
             'status' => $this->dependency->settings(),
             'allowDraftDeletion' => $this->config->getAppValue('shi_re', 'allow_draft_deletion', 'no') === 'yes',
             'messageArea' => $this->config->getAppValue('shi_re', 'message_area', 'yes') === 'yes',
-            'customTemplates' => $this->config->getAppValue('shi_re', 'custom_templates', 'no') === 'yes',
-            'systemMailEnabled' => \OCA\ShiRE\Service\InvoiceMailService::systemEnabled($this->config),
-            'invoiceMailEnabled' => $this->config->getAppValue('shi_re', 'invoice_mail_enabled', 'yes') === 'yes',
-            'invoiceMailRecipient' => $this->config->getAppValue('shi_re', 'invoice_mail_recipient', ''),
-            'archiveStatus' => $this->archive->summary(),
             'pdfStatus' => $this->pdf->status(),
         ]);
     }

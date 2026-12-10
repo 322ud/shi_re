@@ -52,34 +52,12 @@ namespace {
             }
         }
     }
-    foreach ([null, 'nein', 'JA', true] as $answer) {
-        $request->confirmation = $answer;
-        if ($controller->saveSettings()->status !== 400 || count($storage->names) !== 7) throw new \RuntimeException('Confirmation bypass');
+    $before = $storage->names;
+    foreach ([null, 'nein', 'ja'] as $confirmation) {
+        $request->confirmation = $confirmation;
+        foreach (['saveSettings', 'clearArchive'] as $method) {
+            if ($controller->$method()->status !== 410 || $storage->names !== $before) throw new \RuntimeException('Legacy route still mutates the archive');
+        }
     }
-    $request->confirmation = 'ja';
-    if (!$controller->saveSettings()->data['success'] || $locking->locked
-        || $storage->names !== ['draft.xml', 'draft.json', 'tmp.xml', 'validation-proof.json']) {
-        throw new \RuntimeException('Archive deletion or preservation failed');
-    }
-    if (!$controller->saveSettings()->data['success']) throw new \RuntimeException('Empty archive failed');
-    $storage->names = ['26 121.xml', '26 130', '26 999.pdf'];
-    $request->action = 'skip_number';
-    foreach ([['26 130.xml', 'unzulässiges Format'], ['26 131 ', 'unzulässiges Format'], [null, 'unzulässiges Format'], ['26 130', 'Nummer zu klein'], ['26 129', 'Nummer zu klein'], ['25 999', 'Nummer zu klein']] as [$number, $error]) {
-        $before = $storage->names;
-        $request->number = $number;
-        $response = $controller->saveSettings();
-        if ($response->status !== 400 || $response->data['error'] !== $error || $storage->names !== $before || $locking->locked) throw new \RuntimeException('Invalid skip changed archive');
-    }
-    $request->number = '26 131';
-    $response = $controller->saveSettings();
-    if (!$response->data['success'] || $response->data['archiveStatus'] !== 'bis 26 131' || !$storage->fileExists('26 131') || $locking->locked) throw new \RuntimeException('Skip failed');
-    if ($controller->saveSettings()->status !== 400) throw new \RuntimeException('Repeated number accepted');
-    $request->action = 'clear_archive';
-    $response = $controller->saveSettings();
-    if ($storage->names !== [] || $response->data['archiveStatus'] !== 'leer') throw new \RuntimeException('Clear must delete XML, PDF and markers and report empty archive');
-    $storage->names = [];
-    $request->action = 'skip_number';
-    if (!$controller->saveSettings()->data['success']) throw new \RuntimeException('Skip in empty archive failed');
-    echo "Archive skip validation and creation passed.\n";
-    echo "Archive deletion passed: confirmation, preservation, repeated deletion, lock release.\n";
+    echo "Legacy archive routes reject mutations; tenant archive operations are covered in tenants.php.\n";
 }

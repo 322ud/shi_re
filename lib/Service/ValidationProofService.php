@@ -31,13 +31,17 @@ class ValidationProofService {
     }
 
     public function assertNoUpdate(): void {
-        if ($this->appData->getFolder('/')->fileExists(self::UPDATE_FILE)) {
+        if ($this->updateFolder()->fileExists(self::UPDATE_FILE)) {
             throw new \RuntimeException('INValidator wird aktualisiert oder benötigt nach einem abgebrochenen Update administrative Prüfung. Die Rechnungsansicht ist gesperrt.', 503);
         }
     }
 
+    private function updateFolder() {
+        return $this->appData instanceof TenantStorage ? $this->appData->systemFolder() : $this->appData->getFolder('/');
+    }
+
     public function markUpdate(bool $active): void {
-        $folder = $this->appData->getFolder('/');
+        $folder = $this->updateFolder();
         if ($active) {
             $folder->newFile(self::UPDATE_FILE, json_encode(['startedAt' => time()], JSON_THROW_ON_ERROR));
         } elseif ($folder->fileExists(self::UPDATE_FILE)) {

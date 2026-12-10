@@ -1,0 +1,5 @@
+#shire-setup { max-width: 950px; padding: 24px; }
+#shire-setup section, #shire-settings { margin: 24px 0; }
+#shire-setup label { display: block; margin: 10px 0; }
+#shire-setup li { margin: 8px 0; }
+#shire-setup-result { white-space: pre-wrap; }

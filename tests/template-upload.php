@@ -52,17 +52,11 @@ namespace {
                 throw new \RuntimeException('Upload protection disabled');
             }
         }
-        foreach ([false, true] as $enabled) {
-            $templates->enabled = $enabled;
-            if ($controller->upload()->status !== 200 || !$templates->enabled || $templates->files !== ['xml' => '<xml/>']) {
-                throw new \RuntimeException('Installation or replacement failed');
+        foreach (['upload', 'discard', 'saveSettings'] as $method) {
+            if ($controller->$method()->status !== 410 || $templates->files !== [] || $templates->enabled) {
+                throw new \RuntimeException('Legacy template endpoint still mutates templates');
             }
         }
-        $templates->enabled = false;
-        $templates->invalid = true;
-        if ($controller->upload()->status !== 400 || $templates->enabled) throw new \RuntimeException('Invalid upload activated');
-        $request->empty = true;
-        if ($controller->upload()->status !== 400 || $templates->enabled) throw new \RuntimeException('Empty upload activated');
-        echo "Template upload: installation, replacement, invalid and empty uploads passed.\n";
+        echo "Legacy template uploads are retired; templates now come from each master config folder.\n";
     } finally { unlink($path); }
 }

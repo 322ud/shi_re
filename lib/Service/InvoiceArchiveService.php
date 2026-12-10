@@ -9,7 +9,7 @@ use OCP\IConfig;
 
 /** Caller holds the shared invoice lock and has checked the validation proof. */
 class InvoiceArchiveService {
-    public function __construct(private IRootFolder $root, private IConfig $config) {}
+    public function __construct(private IRootFolder $root, private IConfig $config, private ?TenantStorage $tenantStorage = null) {}
 
     public function renameDraft(string $filename): void {
         if (!preg_match('/^\d{2} \d{3}\.xml$/D', $filename)) {
@@ -20,7 +20,7 @@ class InvoiceArchiveService {
             throw new \RuntimeException('Nextcloud-Instanzkennung fehlt oder ist ungültig.');
         }
         // Same virtual path as IAppData; Node::move also updates Nextcloud's file cache.
-        $folder = $this->root->get('appdata_' . $instanceId . '/' . Application::APP_ID);
+        $folder = $this->tenantStorage?->archiveNode() ?? $this->root->get('appdata_' . $instanceId . '/' . Application::APP_ID);
         if ($folder->nodeExists($filename) || $folder->nodeExists(substr($filename, 0, -4) . '.pdf')) {
             throw new \RuntimeException('Diese Rechnungsnummer ist bereits archiviert und darf nicht überschrieben werden.', 409);
         }

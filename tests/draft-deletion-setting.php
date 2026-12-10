@@ -48,16 +48,8 @@ namespace {
     check($admin->save()->status === 200);
     check($config->values['message_area'] === 'no');
     $request->values = ['action' => 'invoice_mail', 'enabled' => true, 'recipient' => ' office@example.org '];
-    check($admin->save()->status === 200);
-    check($config->values['invoice_mail_enabled'] === 'yes' && $config->values['invoice_mail_recipient'] === 'office@example.org');
-    foreach (['invalid', "office@example.org\r\nBcc: other@example.org", 'a@example.org,b@example.org'] as $invalid) {
-        $request->values['recipient'] = $invalid;
-        check($admin->save()->status === 400);
-        check($config->values['invoice_mail_recipient'] === 'office@example.org');
-    }
-    $request->values = ['action' => 'invoice_mail', 'enabled' => false, 'recipient' => ''];
-    check($admin->save()->status === 200);
-    check($config->values['invoice_mail_enabled'] === 'no' && $config->values['invoice_mail_recipient'] === '');
+    check($admin->save()->status === 410);
+    check(!isset($config->values['invoice_mail_enabled']));
     // Both the established route and newer alias retain admin and CSRF requirements.
     foreach (['save', 'saveProgressSettings'] as $method) {
         $reflection = new ReflectionMethod($admin, $method);

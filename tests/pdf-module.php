@@ -4,6 +4,14 @@ declare(strict_types=1);
 namespace OCP { interface IConfig {} interface ITempManager {} interface IRequest {} }
 namespace OCP\App { interface IAppManager {} }
 namespace OCP\Files { interface IAppData {} interface IRootFolder {} class NotFoundException extends \RuntimeException {} }
+namespace OCP\AppFramework\Bootstrap {
+    interface IRegistrationContext {}
+    interface IBootContext {}
+    interface IBootstrap {
+        public function register(IRegistrationContext $context): void;
+        public function boot(IBootContext $context): void;
+    }
+}
 namespace OCP\AppFramework {
     class App { public function __construct(public string $appId) {} }
     class Controller { public function __construct($name, protected $request) {} }
@@ -709,28 +717,7 @@ namespace {
             return new \OCP\AppFramework\Http\JSONResponse(['success' => true, 'discardCalled' => true]);
         }
     };
-    check($admin->saveSettings()->data['discardCalled'] === true, 'Established settings route dispatches explicit discard action');
-    $pdfRequest = new class implements \OCP\IRequest {
-        public mixed $value = false;
-        public string $key = 'pdf_enabled';
-        public function getParam($key) { return $key === $this->key ? $this->value : null; }
-    };
-    $pdfAdmin = new \OCA\ShiRE\Controller\PdfAdminController('shi_re', $pdfRequest, $templates, $probeDependencies, $storage, $proof);
-    check($pdfAdmin->saveSettings()->data['status']['pdf_enabled'] === false, 'Existing route persists PDF opt-out');
-    $pdfRequest->value = 'true';
-    check($pdfAdmin->saveSettings()->status === 400, 'PDF flag rejects non-boolean input');
-    $pdfRequest->value = true;
-    $pdfAdmin->saveSettings();
-    foreach (['xml_embedding', 'pdf_validation'] as $key) {
-        $pdfRequest->key = $key;
-        foreach ([false, true] as $value) {
-            $pdfRequest->value = $value;
-            check($pdfAdmin->saveSettings()->data['success'], 'Optional setting saved through existing route');
-            check($config->app[$key] === ($value ? 'yes' : 'no'), 'Optional preference persisted');
-        }
-        $pdfRequest->value = 'false';
-        check($pdfAdmin->saveSettings()->status === 400 && $config->app[$key] === 'yes', 'Invalid optional flag rejected without mutation');
-    }
+    check($admin->saveSettings()->status === 410, 'Obsolete settings route cannot change global templates');
     foreach (['upload', 'status', 'saveSettings', 'discard'] as $method) {
         $reflection = new ReflectionMethod(\OCA\ShiRE\Controller\PdfAdminController::class, $method);
         check(count($reflection->getAttributes('OCP\\AppFramework\\Http\\Attribute\\NoAdminRequired')) === 0, 'Admin-only upload/status');

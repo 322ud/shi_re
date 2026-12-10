@@ -28,9 +28,9 @@ entspricht dem ZUGFeRD-Standard.
 ShiRE archiviert erzeugte XML- und PDF-Rechnungen und erzeugt optional zu
 einer archivierten Rechnung eine Storno-Rechnung.
 
-Der aktuelle Stand ist eine Machbarkeitsstudie für Rechnungen eines einzelnen
-Rechnungsstellers mit einer einzelnen Rechnungsposition und festem Nummernformat
-sowie für die vollständige Stornierung einer solchen Rechnung.
+ShiRE verarbeitet Rechnungen mit einer einzelnen Rechnungsposition und festem
+Nummernformat sowie deren vollständige Stornierung. Master verwalten eigene
+Vorlagen, Einstellungen, Archive und ihnen zugeordnete Nutzer.
 
 Zum Namen: [Shire Horses](https://de.wikipedia.org/wiki/Shire_Horse) sind Kaltblüter –
 der Inbegriff des Zugpferds. Der Name ShiRE spielt damit auf das Rechnungsformat
@@ -39,7 +39,7 @@ der Inbegriff des Zugpferds. Der Name ShiRE spielt damit auf das Rechnungsformat
     <screenshot>https://raw.githubusercontent.com/322ud/shi_re/main/img/eingabemaske.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/322ud/shi_re/main/img/rechnung.png</screenshot>
     <website>https://github.com/322ud/shi_re#readme</website>
-    <version>0.5.5</version>
+    <version>0.6.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Frank Busse</author>
     <namespace>ShiRE</namespace>
@@ -56,6 +56,11 @@ der Inbegriff des Zugpferds. Der Name ShiRE spielt damit auf das Rechnungsformat
         <lib>mbstring</lib>
         <nextcloud min-version="34" max-version="35" />
     </dependencies>
+
+    <repair-steps>
+        <post-migration><step>OCA\ShiRE\Migration\CreateMasterGroup</step></post-migration>
+        <install><step>OCA\ShiRE\Migration\CreateMasterGroup</step></install>
+    </repair-steps>
 
     <settings>
         <admin>OCA\ShiRE\Settings\Admin</admin>

@@ -623,3 +623,5 @@ button:hover {
     flex-wrap: wrap;
     font-size: 14px;
 }
+
+.myx-actions .myx-setup-button { color: #b00020; margin-left: 32px; }

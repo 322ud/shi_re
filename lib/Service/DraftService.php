@@ -136,6 +136,7 @@ final class DraftService {
 
     /** Called under the shared invoice lock; storage errors must block updates. */
     public function hasActiveForUpdate(): bool {
+        if ($this->appData instanceof TenantStorage) return $this->appData->hasActiveDrafts();
         $folder = $this->appData->getFolder('/');
         if (!$folder->fileExists(AppFiles::DraftFile)) return false;
         $draft = json_decode($folder->getFile(AppFiles::DraftFile)->getContent(), true, 512, JSON_THROW_ON_ERROR);

@@ -15,7 +15,7 @@
                 ? window.OC.imagePath('shi_re', imagePath)
                 : 'https://raw.githubusercontent.com/322ud/shi_re/HEAD' + target.pathname;
         }
-        const documents = {'/README.md': 'readme', '/docs/admin.md': 'admin', '/docs/user.md': 'user', '/docs/developer.md': 'developer'};
+        const documents = {'/README.md': 'readme', '/docs/admin.md': 'admin', '/docs/master.md': 'master', '/docs/user.md': 'user', '/docs/developer.md': 'developer'};
         if (!documents[target.pathname]) {
             return 'https://github.com/322ud/shi_re/blob/HEAD' + target.pathname + target.search + target.hash;
         }
@@ -241,7 +241,7 @@
                 const url = new URL(link.href, window.location.href);
                 if (url.origin !== window.location.origin) return;
                 const document = url.searchParams.get('document');
-                if (!['admin', 'user'].includes(document)) return;
+                if (!['admin', 'user', 'master'].includes(document)) return;
                 // Include the installation path so separate Nextcloud installations do not collide.
                 const name = 'shire-help-' + encodeURIComponent(url.pathname) + '-' + document;
                 let help = helpWindows.get(name);

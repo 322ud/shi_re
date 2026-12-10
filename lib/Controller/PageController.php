@@ -18,7 +18,10 @@ class PageController extends Controller {
         IRequest $request,
         private \OCP\IURLGenerator $urls,
         private \OCA\ShiRE\Service\TextEditorLoader $textEditorLoader,
-        private \OCP\IConfig $config
+        private \OCP\IConfig $config,
+        private \OCA\ShiRE\Service\TenantContext $tenant,
+        private \OCA\ShiRE\Service\TenantStorage $storage,
+        private \OCA\ShiRE\Service\SetupService $setup
     ) {
         parent::__construct($appName, $request);
     }
@@ -27,6 +30,30 @@ class PageController extends Controller {
     #[NoCSRFRequired]
     #[Route(Route::TYPE_FRONTPAGE, verb: 'GET', url: '/')]
     public function index(): TemplateResponse {
+        if ($this->tenant->master() === null) { $denied = new TemplateResponse('shi_re', 'denied'); $denied->setStatus(403); return $denied; }
+        if ($this->tenant->isMaster()) {
+            $this->tenant->register();
+            $this->storage->initialize($this->tenant->uid());
+            $record = $this->tenant->registry()[$this->tenant->uid()];
+            if (!($record['seen'] ?? false) || $this->request->getParam('view') === 'setup') {
+                $this->tenant->mutate(function (&$records) { $records[$this->tenant->uid()]['seen'] = true; });
+                Util::addScript('shi_re', 'setup');
+                Util::addScript('shi_re', 'readme');
+                Util::addStyle('shi_re', 'readme');
+                Util::addStyle('shi_re', 'setup');
+                return new TemplateResponse('shi_re', 'setup', [
+                    'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
+                    'helpDocument' => 'master',
+                    'settings' => $record['settings'], 'slaves' => $record['slaves'],
+                    'migrationAvailable' => $this->setup->migrationAvailable(),
+                    'archiveStatus' => (new \OCA\ShiRE\Service\ArchiveStatusService($this->storage))->summary(),
+                    'systemMailEnabled' => \OCA\ShiRE\Service\InvoiceMailService::systemEnabled($this->config),
+                    'folder' => 'ShiRE',
+                    'appUrl' => $this->urls->linkToRoute('shi_re.page.index'),
+                    'saveUrl' => $this->urls->linkToRoute('shi_re.setup.save'),
+                ]);
+            }
+        }
         $this->textEditorLoader->load();
         Util::addScript('shi_re', 'readme');
         // Gemeinsames Layout der App laden.
@@ -53,11 +80,12 @@ class PageController extends Controller {
         Util::addScript('shi_re', 'main');
 
         $response = new TemplateResponse('shi_re', 'index', [
+            'setupUrl' => $this->tenant->isMaster() ? $this->urls->linkToRoute('shi_re.page.index', ['view' => 'setup']) : '',
             'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
-            'invoiceMailEnabled' => \OCA\ShiRE\Service\InvoiceMailService::enabled($this->config)
-                && trim($this->config->getAppValue('shi_re', 'invoice_mail_recipient', '')) !== '',
-            'invoiceMailRecipient' => \OCA\ShiRE\Service\InvoiceMailService::enabled($this->config)
-                ? trim($this->config->getAppValue('shi_re', 'invoice_mail_recipient', '')) : '',
+            'invoiceMailEnabled' => \OCA\ShiRE\Service\InvoiceMailService::enabled($this->config, $this->tenant)
+                && trim($this->tenant->setting('invoice_mail_recipient', '')) !== '',
+            'invoiceMailRecipient' => \OCA\ShiRE\Service\InvoiceMailService::enabled($this->config, $this->tenant)
+                ? trim($this->tenant->setting('invoice_mail_recipient', '')) : '',
             'messageArea' => $this->config->getAppValue('shi_re', 'message_area', 'yes') === 'yes',
         ]);
         // Die PDF-Vorschau lädt das empfangene PDF als Blob in einem iframe.
@@ -77,7 +105,7 @@ class PageController extends Controller {
         return new TemplateResponse('shi_re', 'readme', [
             'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
             'appUrl' => $this->urls->linkToRoute('shi_re.page.index'),
-            'document' => in_array($document, ['admin', 'user', 'developer'], true) ? $document : 'readme',
+            'document' => in_array($document, ['admin', 'user', 'master', 'developer'], true) ? $document : 'readme',
         ], TemplateResponse::RENDER_AS_BASE);
     }
 }

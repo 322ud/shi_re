@@ -10,11 +10,13 @@ use OCP\AppFramework\App;
 
 /** Adapter: Ausführung und Konfiguration gehören ausschließlich zu inv_validator. */
 class KositValidatorService {
-    public function __construct(private IAppManager $appManager, private IConfig $config) {
+    public function __construct(private IAppManager $appManager, private IConfig $config,
+        private ?TenantContext $tenant = null,
+    ) {
     }
 
     public function isActive(): bool {
-        return $this->config->getAppValue('shi_re', 'validation_enabled', 'yes') === 'yes'
+        return ($this->tenant?->setting('validation_enabled', 'yes') ?? $this->config->getAppValue('shi_re', 'validation_enabled', 'yes')) === 'yes'
             && $this->appManager->isEnabledForUser('inv_validator');
     }
 
@@ -38,7 +40,7 @@ class KositValidatorService {
     }
 
     public function validateXml(string $xml): array {
-        if ($this->config->getAppValue('shi_re', 'validation_enabled', 'yes') !== 'yes') {
+        if (($this->tenant?->setting('validation_enabled', 'yes') ?? $this->config->getAppValue('shi_re', 'validation_enabled', 'yes')) !== 'yes') {
             throw new \RuntimeException('Die XML-Prüfung mit INValidator ist in ShiRE deaktiviert.');
         }
         if (!$this->appManager->isEnabledForUser('inv_validator')) {

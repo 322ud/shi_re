@@ -1,14 +1,24 @@
 # ShiRE – Benutzeranleitung
 
+Die [Master-Anleitung](master.md) beschreibt die Einrichtung, Rechnungseinstellungen, Vorlagen, Archivbearbeitung und die Zuordnung von Slaves.
+
+## Zugang und Einrichtung
+
+ShiRE steht nur Mitgliedern der Nextcloud-Gruppe **ShiRE Master** und diesen zugeordneten Nutzern zur Verfügung. Ohne Nutzungsrecht erscheint **„keine Nutzungsrechte definiert“**.
+
+**Rechnung erstellen** öffnet das Rechnungsformular.
+
+In **Nextcloud/Dateien → ShiRE/archiv** legt ShiRE von Master und zugeordneten Nutzern erzeugte Rechnungen und Arbeitsdateien ab; Nutzer können diese Dateien ausschließlich lesen wenn und solange sie einem Master zugeordnet sind.
+
 ## Rechnung erstellen
 
 Beim Start einer neuen Rechnung bestimmt ShiRE Rechnungsnummer und Rechnungsdatum automatisch. Rechnungssteller und Rechnungsempfänger werden aus der Vorlage übernommen. Die Empfängerdaten kannst du bearbeiten.
 
-Das Feld **Land** muss einen zweistelligen Ländercode enthalten, beispielsweise `DE` oder `US`. Bei US-Adressen aus dem Adressbuch wird das Bundesland vor die PLZ gesetzt, beispielsweise `VA 23223`. Trage dazu im Kontakt das Bundesland als Kürzel (z. B. `VA`) ein; bei manueller Eingabe gehört `VA 23223` in das Feld **PLZ**.
+Das Feld **Land** muss einen zweistelligen Ländercode enthalten, beispielsweise `DE` oder `US`. Bei US-Adressen aus dem Adressbuch wird das Bundesland vor die PLZ gesetzt, beispielsweise `VA 23223`. Trage dazu im Kontakt das Bundesland als Kürzel (z. B. `VA`) ein.
 
 Der Cursor steht zunächst im **Aktenzeichen** des Empfängers. Mit **Tab** wechselst du zur **Beschreibung** der Leistung.
 
-Stundenangaben in der Beschreibung, etwa `Besprechung (2 h), Ausarbeitung (1,5 h)`, werden addiert und in **Stunden** übernommen. Du kannst die Stundenanzahl auch direkt bearbeiten. Erneute Texteingaben mit Stundenangaben berechnen sie wieder aus der Beschreibung.
+Stundenangaben in der Beschreibung im Format `Besprechung (2 h), Ausarbeitung (1,5 h)`, werden addiert und in **Stunden** übernommen. Du kannst die Stundenanzahl auch direkt bearbeiten. Erneute Texteingaben mit Stundenangaben berechnen sie wieder aus der Beschreibung.
 
 ShiRE berechnet automatisch:
 

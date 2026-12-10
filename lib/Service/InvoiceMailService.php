@@ -9,22 +9,24 @@ use Psr\Log\LoggerInterface;
 /** Notification after the first archive write; PDF creation reuses that archived XML. */
 class InvoiceMailService {
     public function __construct(private IConfig $config, private IMailer $mailer,
-        private LoggerInterface $logger, private ProgressService $progress) {}
+        private LoggerInterface $logger, private ProgressService $progress,
+        private ?TenantContext $tenant = null,
+    ) {}
 
     public static function systemEnabled(IConfig $config): bool {
         return trim((string)$config->getSystemValue('mail_smtpmode', '')) !== '';
     }
 
-    public static function enabled(IConfig $config): bool {
+    public static function enabled(IConfig $config, ?TenantContext $tenant = null): bool {
         return self::systemEnabled($config)
-            && $config->getAppValue('shi_re', 'invoice_mail_enabled', 'yes') === 'yes';
+            && ($tenant?->setting('invoice_mail_enabled', 'yes') ?? $config->getAppValue('shi_re', 'invoice_mail_enabled', 'yes')) === 'yes';
     }
 
     public function notify(string $xml): void {
         // Mail and progress failures must never undo or invalidate the archive write.
         try {
-            $recipient = trim($this->config->getAppValue('shi_re', 'invoice_mail_recipient', ''));
-            if (!self::enabled($this->config) || $recipient === '') return;
+            $recipient = trim(($this->tenant?->setting('invoice_mail_recipient', '') ?? $this->config->getAppValue('shi_re', 'invoice_mail_recipient', '')));
+            if (!self::enabled($this->config, $this->tenant) || $recipient === '') return;
             if (!$this->mailer->validateMailAddress($recipient)) {
                 throw new \RuntimeException('Ungültige Mailadresse.');
             }

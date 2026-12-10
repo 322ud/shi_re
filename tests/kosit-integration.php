@@ -241,8 +241,8 @@ namespace {
     $dependency->save(['hide_navigation' => true]);
     check($config->values['inv_validator']['hide_navigation'] === 'yes', 'Visibility stored in dependency app');
     $dependency->save(['validation_enabled' => false]);
-    check($config->values['inv_validator']['hide_navigation'] === 'no', 'Inactive validation exposes standalone validator');
-    check($dependency->settings()['hide_navigation'] === false, 'Status reports effective navigation visibility');
+    check($config->values['inv_validator']['hide_navigation'] === 'yes', 'Global navigation preference is independent of tenant validation');
+    check($dependency->settings()['hide_navigation'] === true, 'Status reports global navigation visibility');
     $dependency->save(['validation_enabled' => true]);
     check($config->values['inv_validator']['hide_navigation'] === 'yes', 'Reactivation restores hidden navigation preference');
     $dependency->save(['hide_navigation' => false]);

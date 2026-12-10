@@ -3,6 +3,20 @@
 
     const NS = window.ShiRE;
 
+    NS.appendSetupButton = function (actions) {
+        const url = document.getElementById('myx-root')?.dataset.setupUrl;
+        if (!url) return;
+        const button = NS.button('Einrichtung', async () => {
+            button.disabled = true;
+            try {
+                await NS.post('/en16931/cancel');
+                window.location.assign(url);
+            } finally { button.disabled = false; }
+        });
+        button.classList.add('myx-setup-button');
+        actions.appendChild(button);
+    };
+
     NS.showInvoiceForm = function () {
         if (NS.creationActions) {
             NS.creationActions.destroy();
@@ -142,6 +156,7 @@
             if (!cancellation) actions.appendChild(NS.savedInvoiceDropdown());
             if (cancellation) {
                 actions.append(...NS.cancellationAbortButtons());
+                NS.appendSetupButton(actions);
             } else {
                 const closeButton = NS.button('ShiRE schließen', async () => {
                     closeButton.disabled = true;
@@ -153,6 +168,7 @@
                     }
                 });
                 actions.appendChild(closeButton);
+                NS.appendSetupButton(actions);
             }
             actions.appendChild(steps);
         }

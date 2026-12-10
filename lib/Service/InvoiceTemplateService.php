@@ -12,7 +12,8 @@ use OCP\IConfig;
 class InvoiceTemplateService {
     private ?array $snapshot = null;
     private ?bool $pdfMode = null;
-    private const FILES = ['xml' => 'XRechnung.xml', 'odt' => 'XRechnung.odt', 'mapping' => 'XRechnung.tsv',
+    private string $tenantError = '';
+    public const FILES = ['xml' => 'XRechnung.xml', 'odt' => 'XRechnung.odt', 'mapping' => 'XRechnung.tsv',
         'storno_xml' => 'Storno.xml', 'storno_odt' => 'Storno.odt', 'storno_mapping' => 'Storno.tsv'];
 
     public function __construct(
@@ -20,12 +21,14 @@ class InvoiceTemplateService {
         private IConfig $config,
         private IAppManager $apps,
         private TemplateConsistencyService $consistency,
+        private ?TenantContext $tenant = null,
+        private ?TenantStorage $tenantStorage = null,
     ) {}
 
     public function pdfTemplatesEnabled(): bool {
         if ($this->pdfMode !== null) return $this->pdfMode;
         $path = $this->config->getSystemValueString('shi_re_libreoffice', '/usr/bin/libreoffice');
-        return $this->config->getAppValue(Application::APP_ID, 'pdf_enabled', 'yes') === 'yes'
+        return ($this->tenant?->setting('pdf_enabled', 'yes') ?? $this->config->getAppValue(Application::APP_ID, 'pdf_enabled', 'yes')) === 'yes'
             && is_file($path) && is_readable($path) && is_executable($path);
     }
 
@@ -37,6 +40,7 @@ class InvoiceTemplateService {
     }
 
     private function syncCheckMode(): void {
+        if ($this->tenant !== null) return;
         $mode = $this->pdfTemplatesEnabled() ? 'pdf' : 'xml';
         if ($this->config->getAppValue(Application::APP_ID, 'pdf_template_check_mode', 'pdf') === $mode) return;
         $this->snapshot = null;
@@ -54,6 +58,7 @@ class InvoiceTemplateService {
     }
 
     public function current(): array {
+        if ($this->tenant !== null) return $this->tenantBundle();
         $this->syncCheckMode();
         if ($this->snapshot !== null) return $this->snapshot;
         $version = $this->config->getAppValue(Application::APP_ID, 'pdf_template_version', '');
@@ -81,6 +86,29 @@ class InvoiceTemplateService {
         return $this->snapshot = $bundle;
     }
 
+    private function tenantBundle(): array {
+        if ($this->snapshot !== null) return $this->snapshot;
+        $base = rtrim($this->config->getSystemValueString('shi_re_config', $this->apps->getAppPath(Application::APP_ID) . '/config'), '/');
+        $master = $this->tenant->master();
+        $folder = $master !== null && isset($this->tenant->registry()[$master]) ? $this->tenantStorage->node($master, 'config') : null;
+        $bundle = [];
+        foreach (self::FILES as $key => $name) {
+            $limit = str_ends_with($name, '.odt') ? 10485760 : (str_ends_with($name, '.xml') ? 2097152 : 262144);
+            $file = $folder !== null && $folder->nodeExists($name) ? $folder->get($name) : null;
+            if (($file !== null ? $file->getSize() : @filesize($base . '/' . $name)) > $limit) throw new \RuntimeException('Vorlage zu groß: ' . $name);
+            $content = $file !== null ? $file->getContent() : @file_get_contents($base . '/' . $name);
+            if (!is_string($content)) throw new \RuntimeException('Vorlage fehlt: ' . $name);
+            if (strlen($content) > $limit) throw new \RuntimeException('Vorlage zu groß: ' . $name);
+            $bundle[$key] = $content;
+            if ($folder !== null && $folder->nodeExists($name)) $bundle['files'][$key] = ['name' => $name];
+        }
+        // Missing files fall back individually; invalid custom files never silently issue a different invoice.
+        try { $this->checkBundle($bundle); }
+        catch (\Throwable $e) { $this->tenantError = $e->getMessage(); throw $e; }
+        $bundle['version'] = hash('sha256', implode('', array_intersect_key($bundle, self::FILES)));
+        return $this->snapshot = $bundle;
+    }
+
     /** Read stored contents even when the set is inactive, for later corrections. */
     private function loadStored(string $version): array {
         if (!preg_match('/^[a-f0-9]{64}$/D', $version)) throw new \RuntimeException('Ungültige Vorlagenversion.');
@@ -103,6 +131,12 @@ class InvoiceTemplateService {
 
     /** Status of the saved custom set, independent of the currently selected defaults. */
     public function customStatus(): array {
+        if ($this->tenant !== null) {
+            try { $bundle = $this->current(); }
+            catch (\Throwable $e) { return ['ok' => false, 'version' => '', 'detail' => 'Vorlagenfehler', 'error' => $e->getMessage()]; }
+            return ['ok' => $this->tenantError === '', 'version' => substr($bundle['version'], 0, 12),
+                'detail' => 'config / Standardvorlagen', 'error' => $this->tenantError];
+        }
         $this->syncCheckMode();
         $version = $this->config->getAppValue(Application::APP_ID, 'pdf_template_version', '');
         $result = ['ok' => false, 'version' => $version === '' ? '' : substr($version, 0, 12), 'detail' => 'inaktiv'];
@@ -139,6 +173,7 @@ class InvoiceTemplateService {
     }
 
     public function usesCustomTemplates(): bool {
+        if ($this->tenant !== null) return $this->tenant->master() !== null;
         return $this->config->getAppValue(Application::APP_ID, 'custom_templates', 'no') === 'yes';
     }
 
@@ -148,6 +183,7 @@ class InvoiceTemplateService {
     }
 
     public function error(): string {
+        if ($this->tenant !== null) return $this->tenantError;
         if (!$this->usesCustomTemplates()) return '';
         return $this->config->getAppValue(Application::APP_ID, 'pdf_template_error', '');
     }

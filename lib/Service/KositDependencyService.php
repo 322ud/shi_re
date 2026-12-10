@@ -16,12 +16,13 @@ class KositDependencyService {
         private IConfig $config,
         private IClientService $clients,
         private ITempManager $temp,
+        private ?TenantContext $tenant = null,
     ) {
     }
 
     public function settings(): array {
         $result = [];
-        $result['validation_enabled'] = $this->config->getAppValue('shi_re', 'validation_enabled', 'yes') === 'yes';
+        $result['validation_enabled'] = ($this->tenant?->setting('validation_enabled', 'yes') ?? $this->config->getAppValue('shi_re', 'validation_enabled', 'yes')) === 'yes';
         $result['auto_update'] = $this->config->getAppValue('shi_re', 'auto_update_validator', 'no') === 'yes';
         $result['hide_navigation'] = $this->syncNavigation();
         $result['installed'] = $this->apps->getAppInstalledVersions()['inv_validator'] ?? null;
@@ -34,15 +35,14 @@ class KositDependencyService {
         return $result;
     }
 
-    /** Keep the administrator's preference while inactive validation exposes the standalone app. */
+    /** Navigation is a system-wide preference, independent of individual master settings. */
     private function syncNavigation(): bool {
         $preference = $this->config->getAppValue('shi_re', 'hide_validator_navigation', '');
         if ($preference === '') {
             $preference = $this->config->getAppValue('inv_validator', 'hide_navigation', 'yes');
             $this->config->setAppValue('shi_re', 'hide_validator_navigation', $preference);
         }
-        $hide = $this->config->getAppValue('shi_re', 'validation_enabled', 'yes') === 'yes'
-            && $preference === 'yes';
+        $hide = $preference === 'yes';
         $effective = $hide ? 'yes' : 'no';
         if ($this->config->getAppValue('inv_validator', 'hide_navigation', '') !== $effective) {
             $this->config->setAppValue('inv_validator', 'hide_navigation', $effective);

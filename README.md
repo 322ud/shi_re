@@ -21,7 +21,7 @@ Nextcloud-App zum Erstellen einer [ZUGFeRD](https://www.ferd-net.de/)-Rechnung a
 
 ## Aktueller Stand und Ausblick
 
-Der aktuelle Stand ist eine Machbarkeitsstudie für Rechnungen eines einzelnen Rechnungsstellers mit einer einzelnen Rechnungsposition und festem Nummernformat sowie für die vollständige Stornierung solcher Rechnungen. Rechnungssteller, Vorlagen und Archiv werden appweit gemeinsam verwendet; getrennte Benutzerbereiche sind nicht vorgesehen.
+ShiRE verarbeitet Rechnungen mit einer einzelnen Rechnungsposition und festem Nummernformat sowie deren vollständige Stornierung. Mitglieder der Nextcloud-Gruppe „ShiRE Master“ verwalten jeweils eigene Einstellungen, Vorlagen und Archive. Zugeordnete Nutzer verwenden denselben Bereich; zwischen Mastern sind die Bereiche getrennt. Hinweise zur erstmaligen Übernahme bisheriger Daten stehen in der [Administrationsanleitung](./docs/admin.md#update-und-einmalige-ubernahme).
 
 Zukünftige Weiterentwicklungen sind angedacht, aber bisher nicht konkret geplant:
 
@@ -34,6 +34,8 @@ Zukünftige Weiterentwicklungen sind angedacht, aber bisher nicht konkret geplan
 ## Dokumentation
 
 Die [Benutzeranleitung](./docs/user.md) beschreibt das Erstellen einer Rechnung, das Rechnungsarchiv und Storno-Rechnungen.
+
+Die [Master-Anleitung](./docs/master.md) beschreibt die Einrichtung eines Master-Bereichs und die Zuordnung weiterer Nutzer.
 
 Die [Administrationsanleitung](./docs/admin.md) beschreibt Installation, Systemvoraussetzungen, Einstellungen und die Nutzung eigener Vorlagen.
 

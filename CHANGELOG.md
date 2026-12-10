@@ -1,6 +1,14 @@
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht
+## 0.6.0 – noch nicht veröffentlicht
+
+- Master-Gruppe „ShiRE Master“, höchstens eine Master-Zuordnung je Slave und serverseitige Nutzungsprüfung.
+- Getrennte Einstellungen, sechs Vorlagen und Archive je Master; Einbindung in Nextcloud/Dateien mit Schreibrechten ausschließlich für die Master-Konfiguration.
+- Master-Einrichtungsseite beim ersten Aufruf; später roter Einrichtungsbutton neben „ShiRE schließen“. Rechnungseinstellungen, Mail und Archivbearbeitung aus der Administration verschoben.
+- Ausdrücklich gestartete einmalige Übernahme bisheriger Daten, mit Sperre, Konfliktprüfung und wiederholbarer Fortsetzung für denselben Master.
+- Ehemalige Master behalten nur Archiv-Leserechte in Dateien; ihre Slaves sowie deaktivierte Slaves verlieren den Zugriff.
+- Neue Setup-Route: reguläres Nextcloud-App-Update beziehungsweise nach manuellem Codeaustausch `occ upgrade` erforderlich. Live-Prüfung von Route und Dateien-/WebDAV-Berechtigungen steht aus.
+
 
 - Rechnungsdaten werden direkt in `draft.xml` ergänzt und dort geprüft. Bei Annahme wird die Datei in `<Rechnungsnummer>.xml` umbenannt; die separate `tmp.xml` entfällt. Hashprüfung, Validierungsnachweis und Schutz vor Überschreiben bleiben erhalten.
 - Vor dem Update laufende Rechnungsstellungen abschließen oder verwerfen; alte Prüfdateien werden nicht in den neuen Ablauf übernommen.

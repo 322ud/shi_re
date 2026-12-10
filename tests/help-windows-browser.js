@@ -43,6 +43,15 @@ const {chromium} = require('playwright');
         const replacement = await reopened;
         await replacement.waitForFunction(() => window.lastHeading === 'Second');
         assert.equal(context.pages().length, 3, 'Closed window is replaced');
+        await page.locator('#admin').evaluate(link => { link.href = '/readme?document=master#h-first'; });
+        const masterOpened = page.waitForEvent('popup');
+        await page.locator('#admin').click();
+        const master = await masterOpened;
+        await master.waitForFunction(() => window.lastHeading === 'First');
+        assert.equal(await master.evaluate(() => window.opener), null);
+        assert.equal(context.pages().length, 4, 'Master help has its own window');
+        await page.locator('#admin').click();
+        assert.equal(context.pages().length, 4, 'Master help window is reused');
         console.log('Help windows: reuse, repeated chapter, chapter change, separate documents, opener isolation and reopening passed.');
     } finally {
         await browser.close();
