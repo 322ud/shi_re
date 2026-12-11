@@ -41,6 +41,6 @@ Mit **als Vorlage verwenden… → für Storno-Rechnung** öffnest du die [Storn
 
 ## Storno-Rechnung
 
-Die Storno-Rechnung erhält automatisch eine neue Rechnungsnummer und das aktuelle Datum. Sie übernimmt den Empfänger und die Beträge der archivierten Rechnung mit umgekehrtem Vorzeichen sowie einen Verweis auf deren Rechnungsnummer. Die Daten sind nicht editierbar; die ursprüngliche Rechnung bleibt unverändert.
+Die Storno-Rechnung erhält automatisch eine neue Rechnungsnummer und das aktuelle Datum. Sie übernimmt den Empfänger und den Nettobetrag der archivierten Rechnung mit negativem Vorzeichen sowie einen Verweis auf deren Rechnungsnummer. Die Beschreibung wird mit dem ursprünglichen Rechnungstext vorbelegt. Davor steht separat und nicht editierbar „aus [alte RE-nr]: “. Beschreibung und negativer Nettobetrag sind editierbar, etwa für einen Teilbetrag. Umsatzsteuer und Gesamtbetrag werden aus dem eingegebenen Netto und dem ursprünglichen Steuersatz automatisch berechnet. Die ursprüngliche Rechnung bleibt unverändert.
 
 **Storno-Rechnung erstellen** startet die Erstellung wie bei einer [neuen Rechnung](#rechnung-erstellen). Über **abbrechen** kannst du den Storno-Entwurf verwerfen und eine neue Rechnung beginnen oder ShiRE schließen.

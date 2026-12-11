@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace OCA\ShiRE\Service;
 
-/** Builds a full cancellation from archived amounts, never from browser input. */
+/** Builds a cancellation with editable text/net and trusted archived parties/tax rate. */
 final class CancellationInvoiceService {
-    public function build(string $template, string $archived, string $number, \DateTimeImmutable $date, string $userName = ''): \DOMDocument {
+    public function build(string $template, string $archived, string $number, \DateTimeImmutable $date, string $userName = '', ?array $edits = null): \DOMDocument {
         $dom = OdtInvoiceRenderer::xml($template);
         $source = OdtInvoiceRenderer::xml($archived);
         $xp = OdtInvoiceRenderer::xpath($dom);
@@ -29,13 +29,6 @@ final class CancellationInvoiceService {
             $target = $get($xp, $path);
             $target->parentNode->replaceChild($dom->importNode($get($original, $path), true), $target);
         };
-        $negate = static function (string $value): string {
-            $value = trim($value);
-            if (!preg_match('/^\d+(?:\.\d{1,2})?$/D', $value)) {
-                throw new \InvalidArgumentException('Storno: Erwartet wird ein nicht negativer archivierter Betrag.');
-            }
-            return preg_match('/^0+(?:\.0+)?$/D', $value) ? $value : '-' . $value;
-        };
         if (trim($get($original, $document . '/ram:TypeCode')->textContent) !== '380'
             || trim($get($xp, $document . '/ram:TypeCode')->textContent) !== '384') {
             throw new \InvalidArgumentException('Storno benötigt eine archivierte Rechnung (380) und eine Storno-Vorlage (384).');
@@ -46,13 +39,32 @@ final class CancellationInvoiceService {
         $oldNumber = trim($get($original, $document . '/ram:ID')->textContent);
         if ($oldNumber === '' || $oldNumber === $number) throw new \InvalidArgumentException('Storno benötigt eine neue Rechnungsnummer.');
         $product = $line . '/ram:SpecifiedTradeProduct';
-        $descriptionNodes = $xp->query($product . '/ram:Description');
-        $description = trim(($descriptionNodes->item(0) ?? $get($xp, $product . '/ram:Name'))->textContent);
-        if ($description === '') throw new \InvalidArgumentException('Beschreibung in der Storno-Vorlage fehlt.');
-        if ($descriptionNodes->length === 0) {
+        $sourceDescription = $original->query($product . '/ram:Description')->item(0);
+        $description = trim(($sourceDescription ?? $get($original, $product . '/ram:Name'))->textContent);
+        if ($edits !== null) {
+            $description = $edits['description'] ?? null;
+            if (!is_string($description) || trim($description) === '') {
+                throw new \InvalidArgumentException('Storno: Beschreibung fehlt.');
+            }
+        }
+        if ($xp->query($product . '/ram:Description')->length === 0) {
             $get($xp, $product)->appendChild($dom->createElementNS($get($xp, $product)->namespaceURI, 'ram:Description'));
         }
-        $set($product . '/ram:Description', $description . ' zu ' . $oldNumber);
+        $set($product . '/ram:Description', trim($description));
+        $netText = $edits === null ? '-' . trim($get($original, $summary . '/ram:TaxBasisTotalAmount')->textContent) : ($edits['basisTotal'] ?? null);
+        if (!is_string($netText) || !preg_match('/^-([0-9]{1,9})(?:[.,]([0-9]{1,2}))?$/D', trim($netText), $match)) {
+            throw new \InvalidArgumentException('Storno: Nettobetrag muss negativ sein und höchstens zwei Nachkommastellen haben.');
+        }
+        $netCents = (int)$match[1] * 100 + (int)str_pad($match[2] ?? '', 2, '0');
+        if ($netCents === 0) throw new \InvalidArgumentException('Storno: Nettobetrag muss kleiner als null sein.');
+        $rateText = trim($get($original, $settlement . '/ram:ApplicableTradeTax/ram:RateApplicablePercent')->textContent);
+        if (!preg_match('/^([0-9]{1,3})(?:\.([0-9]{1,2}))?$/D', $rateText, $match)) {
+            throw new \InvalidArgumentException('Storno: Ungültiger archivierter Steuersatz.');
+        }
+        $rate = (int)$match[1] * 100 + (int)str_pad($match[2] ?? '', 2, '0');
+        if ($rate > 10000) throw new \InvalidArgumentException('Storno: Ungültiger archivierter Steuersatz.');
+        $taxCents = intdiv($netCents * $rate + 5000, 10000);
+        $money = static fn (int $cents): string => ($cents < 0 ? '-' : '') . intdiv(abs($cents), 100) . '.' . str_pad((string)(abs($cents) % 100), 2, '0', STR_PAD_LEFT);
         IncRamID::set($dom, $number);
         // Match the user initials used for ordinary invoices; do not reuse the archived author.
         preg_match_all('/(?:^|[\s\p{Z}\p{Pd}]+)(\p{L}|\p{N})/u', trim($userName), $initials);
@@ -66,17 +78,19 @@ final class CancellationInvoiceService {
         $copy($settlement . '/ram:InvoiceCurrencyCode');
         $copy($line . '/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax');
         $copy($settlement . '/ram:ApplicableTradeTax');
-        $copy($summary);
-        foreach ($xp->query($summary . '/*') as $amount) $amount->textContent = $negate($amount->textContent);
-        foreach (['CalculatedAmount', 'BasisAmount'] as $field) {
-            $path = $settlement . '/ram:ApplicableTradeTax/ram:' . $field;
-            $set($path, $negate($get($original, $path)->textContent));
+        foreach (['LineTotalAmount' => $netCents, 'TaxBasisTotalAmount' => $netCents, 'TaxTotalAmount' => $taxCents,
+            'GrandTotalAmount' => $netCents + $taxCents, 'DuePayableAmount' => $netCents + $taxCents] as $tag => $cents) {
+            $set($summary . '/ram:' . $tag, $money(-$cents));
         }
+        foreach (['ChargeTotalAmount', 'AllowanceTotalAmount', 'TotalPrepaidAmount'] as $tag) {
+            foreach ($xp->query($summary . '/ram:' . $tag) as $amount) $amount->textContent = '0.00';
+        }
+        $set($settlement . '/ram:ApplicableTradeTax/ram:CalculatedAmount', $money(-$taxCents));
+        $set($settlement . '/ram:ApplicableTradeTax/ram:BasisAmount', $money(-$netCents));
         $netPath = $line . '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount';
-        $net = trim($get($original, $netPath)->textContent);
-        $set($netPath, $negate($net));
+        $set($netPath, $money(-$netCents));
         $price = $line . '/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice';
-        $set($price . '/ram:ChargeAmount', $net);
+        $set($price . '/ram:ChargeAmount', $money($netCents));
         foreach ($xp->query($price . '/ram:BasisQuantity') as $basis) {
             $basis->textContent = '1';
             $basis->setAttribute('unitCode', 'C62');

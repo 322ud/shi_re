@@ -61,6 +61,29 @@ foreach ([
 ] as $path => $expected) {
     check($x->evaluate('string(' . $path . ')') === $expected, $path);
 }
+foreach (['BasisQuantity', 'AccountName', 'DueDateDateTime', 'ChargeTotalAmount', 'AllowanceTotalAmount', 'TotalPrepaidAmount'] as $tag) {
+    check($x->evaluate('count(//ram:' . $tag . ')') === 0.0, 'Optional element omitted: ' . $tag);
+}
+check($x->evaluate('count(//ram:SpecifiedTradeSettlementPaymentMeans/ram:Information)') === 0.0, 'Payment explanation omitted');
+check($x->evaluate('string(//ram:SpecifiedTradePaymentTerms/ram:Description)') === 'zahlbar sofort ohne Abzug', 'Payment terms retained without due date');
+// Older custom templates keep their optional fields, with fresh values.
+$legacy = template();
+$ns = 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100';
+$basis = $legacy->createElementNS($ns, 'ram:BasisQuantity', '5');
+$legacy->getElementsByTagNameNS($ns, 'NetPriceProductTradePrice')->item(0)->appendChild($basis);
+$due = $legacy->createElementNS($ns, 'ram:DueDateDateTime');
+$dueValue = $legacy->createElementNS('urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100', 'udt:DateTimeString', '20000101');
+$due->appendChild($dueValue);
+$legacy->getElementsByTagNameNS($ns, 'SpecifiedTradePaymentTerms')->item(0)->appendChild($due);
+foreach (['ChargeTotalAmount', 'AllowanceTotalAmount', 'TotalPrepaidAmount'] as $tag) {
+    $legacy->getElementsByTagNameNS($ns, 'SpecifiedTradeSettlementHeaderMonetarySummation')->item(0)->appendChild($legacy->createElementNS($ns, 'ram:' . $tag, '42.00'));
+}
+$service->apply($legacy, $data, '26 201', $date);
+check($basis->textContent === '1.0' && $basis->getAttribute('unitCode') === 'HUR', 'Legacy price basis updated');
+check($dueValue->textContent === '20261103' && $dueValue->getAttribute('format') === '102', 'Legacy due date updated');
+foreach (['ChargeTotalAmount', 'AllowanceTotalAmount', 'TotalPrepaidAmount'] as $tag) {
+    check($legacy->getElementsByTagNameNS($ns, $tag)->item(0)->textContent === '0.00', 'Legacy zero amount updated: ' . $tag);
+}
 foreach ($x->query('//udt:DateTimeString') as $node) {
     check($node->textContent === '20261103', 'Stale template date');
 }

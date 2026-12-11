@@ -173,7 +173,7 @@
             actions.appendChild(steps);
         }
 
-        if (cancellation) form.querySelectorAll('input, textarea').forEach(field => { field.readOnly = true; });
+        if (cancellation) form.querySelectorAll('input, textarea').forEach(field => { field.readOnly = !['item.description', 'basisTotal'].includes(field.name); });
         form.appendChild(actions);
 
         input.appendChild(form);
@@ -408,6 +408,7 @@
                 iban: value(settlement, 'SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/IBANID'),
             },
             invoiceData: {
+                precedingInvoiceId: value(settlement, 'InvoiceReferencedDocument/IssuerAssignedID'),
                 buyer: {
                     name: value(buyer, 'Name'), street: address(buyer, 'LineOne'),
                     postcode: address(buyer, 'PostcodeCode'), city: address(buyer, 'CityName'),
@@ -421,6 +422,7 @@
                 }],
                 vatRate: NS.parseAmount(value(item, 'SpecifiedLineTradeSettlement/ApplicableTradeTax/RateApplicablePercent')),
                 expenses: [],
+                basisTotal: NS.formatAmount(value(settlement, 'SpecifiedTradeSettlementHeaderMonetarySummation/TaxBasisTotalAmount')),
                 archivedTotals: {
                     vat: NS.parseAmount(value(settlement, 'SpecifiedTradeSettlementHeaderMonetarySummation/TaxTotalAmount')),
                     grand: NS.parseAmount(value(settlement, 'SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount')),
@@ -521,9 +523,20 @@
                 hours.value = (tenths / 10).toFixed(1).replace('.', ',');
             }
         });
+        if (NS.state.cancellationFilename) {
+            description.appendChild(NS.make('div', {class: 'myx-cancellation-reference'},
+                'aus ' + NS.state.invoiceData.precedingInvoiceId + ': '));
+        }
         description.appendChild(textarea);
         row.appendChild(description);
-        row.appendChild(NS.readonlyAmount('Summe', 'myx-line-net'));
+        if (NS.state.cancellationFilename) {
+            const amount = NS.field('Netto', 'basisTotal', NS.state.invoiceData.basisTotal ?? NS.formatAmount(item.quantity * item.unitPrice));
+            amount.querySelector('input').setAttribute('inputmode', 'decimal');
+            amount.querySelector('input').setAttribute('aria-label', 'Nettobetrag');
+            row.appendChild(amount);
+        } else {
+            row.appendChild(NS.readonlyAmount('Summe', 'myx-line-net'));
+        }
 
         return row;
     };
@@ -541,7 +554,6 @@
     };
 
     NS.collectFormData = function () {
-        if (NS.state.cancellationFilename) return NS.state.invoiceData;
         const form = document.getElementById('myx-invoice-form');
 
         if (!form) {
@@ -549,6 +561,11 @@
         }
 
         const fd = new FormData(form);
+        if (NS.state.cancellationFilename) {
+            NS.state.invoiceData.items[0].description = fd.get('item.description');
+            NS.state.invoiceData.basisTotal = fd.get('basisTotal');
+            return NS.state.invoiceData;
+        }
 
         const itemRows = Array.from(form.querySelectorAll('.myx-item-row')).slice(0, 1);
         const expenseRows = Array.from(document.querySelectorAll('.myx-expense-row'));
@@ -598,7 +615,7 @@
         }
 
         NS.resizeTextFields();
-        const data = (NS.state.archiveDraft || NS.state.cancellationFilename) ? NS.state.invoiceData : NS.collectFormData();
+        const data = NS.state.archiveDraft ? NS.state.invoiceData : NS.collectFormData();
         for (const name of ['buyer.reference', 'item.description', 'item.quantity']) {
             const field = document.querySelector(`#myx-invoice-form [name="${name}"]`);
             if (!field) continue;
@@ -608,7 +625,7 @@
 
         document.querySelectorAll('.myx-item-row').forEach(function (row, index) {
             const item = data.items[index] || {}
-            row.querySelector('.myx-line-net').textContent =
+            if (row.querySelector('.myx-line-net')) row.querySelector('.myx-line-net').textContent =
                 NS.money(NS.calculateTotals({ items: [item], expenses: [], vatRate: 0 }).itemNet);
         });
 
@@ -618,7 +635,19 @@
             row.querySelector('.myx-expense-net').textContent = NS.money(q * p);
         });
 
-        const totals = NS.state.cancellationFilename ? data.archivedTotals : NS.calculateTotals(data);
+        let totals = NS.calculateTotals(data);
+        if (NS.state.cancellationFilename) {
+            const text = String(data.basisTotal || '').trim();
+            const valid = /^-\d{1,9}(?:[.,]\d{1,2})?$/.test(text) && NS.parseAmount(text) < 0;
+            const amount = document.querySelector('[name="basisTotal"]');
+            amount.setCustomValidity(valid ? '' : 'Bitte einen negativen Nettobetrag mit höchstens zwei Nachkommastellen eingeben.');
+            const cents = Math.round(Math.abs(NS.parseAmount(text)) * 100);
+            const rate = Math.round(data.vatRate * 100);
+            const taxCents = Math.floor((cents * rate + 5000) / 10000);
+            totals = {vat: -taxCents / 100, grand: -(cents + taxCents) / 100};
+            const button = document.querySelector('#myx-invoice-form .myx-primary');
+            if (button) button.disabled = !valid || !data.items[0].description.trim();
+        }
 
         const vat = document.querySelector('.myx-vat-total');
         const grand = document.querySelector('.myx-grand-total');

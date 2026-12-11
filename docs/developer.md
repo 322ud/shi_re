@@ -45,6 +45,8 @@ Erst dann liefert die authentifizierte, CSRF-geschützte POST-Route `/en16931/do
 
 Für Storno-PDFs werden Storno-ODT und Storno-Mapping verwendet. Die ABN-Notiz und der PDF-Platzhalter `{{UserID}}` enthalten die Initialen des aktuell angemeldeten Nutzers. Unterstützt werden archivierte Rechnungen vom Typ 380 mit einer Position und einem Steuersatz.
 
+Die Vorschau belegt `ProductDescription` aus der archivierten Positionsbeschreibung und `BasisTotal` aus dem negierten archivierten Nettobetrag vor. Die Erstellung übernimmt ausschließlich Beschreibung und negativen Nettobetrag aus `invoiceData`; Empfänger und Steuersatz stammen weiterhin aus dem Archiv. Steuer und Gesamtbetrag werden serverseitig in Cent neu berechnet (kaufmännische Rundung). `Storno.tsv` ordnet `ProductDescription` dem XML-Element `Description` zu; das ODT stellt den Präfix `aus {{PrecedingInvoiceID}}: ` separat dar. Auch im Formular steht der Rechnungsverweis außerhalb der editierbaren Beschreibung; im XML bleibt er ausschließlich in `InvoiceReferencedDocument/IssuerAssignedID`.
+
 Die Storno-Vorschau verwendet die bereits registrierte POST-Route `/en16931/draft` mit `action=cancellation`, die Erstellung die bestehende Route `/en16931/createXmlInvoice`. Authentifizierung, CSRF-Prüfung und Entwurfsbesitz bleiben erforderlich. Der authentifizierte HTTP-Test in einer laufenden Nextcloud und die vollständige Storno-PDF-Prüfung mit LibreOffice/Mustang stehen noch aus.
 
 ## Tests

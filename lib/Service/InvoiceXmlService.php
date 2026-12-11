@@ -92,7 +92,6 @@ final class InvoiceXmlService {
         foreach ([
             '/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:IssueDateTime/udt:DateTimeString',
             $transaction . '/ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString',
-            $settlement . '/ram:SpecifiedTradePaymentTerms/ram:DueDateDateTime/udt:DateTimeString',
         ] as $path) {
             $set($path, $date->format('Ymd'));
             $node($path)->setAttribute('format', '102');
@@ -106,8 +105,15 @@ final class InvoiceXmlService {
         if ($productName !== null) $set($line . '/ram:SpecifiedTradeProduct/ram:Name', trim($productName));
         $set($line . '/ram:SpecifiedTradeProduct/ram:Description', trim($description));
         $set($price . '/ram:ChargeAmount', $money($cents));
-        $set($price . '/ram:BasisQuantity', '1.0');
-        $node($price . '/ram:BasisQuantity')->setAttribute('unitCode', 'HUR');
+        // Optional elements in older custom templates still need current values.
+        foreach ($xpath->query($price . '/ram:BasisQuantity') as $basis) {
+            $basis->textContent = '1.0';
+            $basis->setAttribute('unitCode', 'HUR');
+        }
+        foreach ($xpath->query($settlement . '/ram:SpecifiedTradePaymentTerms/ram:DueDateDateTime/udt:DateTimeString') as $dueDate) {
+            $dueDate->textContent = $date->format('Ymd');
+            $dueDate->setAttribute('format', '102');
+        }
         $quantity = $line . '/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity';
         $set($quantity, intdiv($hours, 10) . '.' . ($hours % 10));
         $node($quantity)->setAttribute('unitCode', 'HUR');
@@ -119,8 +125,13 @@ final class InvoiceXmlService {
         }
         $set($settlement . '/ram:InvoiceCurrencyCode', 'EUR');
         $summary = $settlement . '/ram:SpecifiedTradeSettlementHeaderMonetarySummation';
-        foreach (['LineTotalAmount' => $net, 'ChargeTotalAmount' => 0, 'AllowanceTotalAmount' => 0, 'TaxBasisTotalAmount' => $net, 'TaxTotalAmount' => $tax, 'GrandTotalAmount' => $gross, 'TotalPrepaidAmount' => 0, 'DuePayableAmount' => $gross] as $tag => $value) {
+        foreach (['LineTotalAmount' => $net, 'TaxBasisTotalAmount' => $net, 'TaxTotalAmount' => $tax, 'GrandTotalAmount' => $gross, 'DuePayableAmount' => $gross] as $tag => $value) {
             $set($summary . '/ram:' . $tag, $money($value));
+        }
+        foreach (['ChargeTotalAmount', 'AllowanceTotalAmount', 'TotalPrepaidAmount'] as $tag) {
+            foreach ($xpath->query($summary . '/ram:' . $tag) as $amount) {
+                $amount->textContent = '0.00';
+            }
         }
         $node($summary . '/ram:TaxTotalAmount')->setAttribute('currencyID', 'EUR');
     }

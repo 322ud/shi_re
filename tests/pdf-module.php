@@ -77,7 +77,7 @@ namespace {
     $original = hash('sha256', $bundle['odt']);
     $consistency->check($bundle);
     $map = $renderer->mapping($bundle['mapping']);
-    check(count($map) === 33 && count($renderer->placeholders($bundle['odt'])) === 33, 'Real template: 33 placeholders');
+    check(count($map) === 32 && count($renderer->placeholders($bundle['odt'])) === 32, 'Real template: 32 placeholders');
     $values = $renderer->values($map, $bundle['xml']);
     check($values['{{DocumentType}}'] === 'Rechnung', 'Document type 380 mapped to Rechnung');
     $cancelDom = (new \OCA\ShiRE\Service\CancellationInvoiceService())->build(
@@ -85,7 +85,8 @@ namespace {
     $cancelValues = $renderer->values($renderer->mapping(file_get_contents(__DIR__ . '/../config/Storno.tsv')), $cancelDom->saveXML());
     check($cancelValues['{{UserID}}'] === 'fb', 'Cancellation maps current user initials from ABN into ODT');
     check($cancelValues['{{DocumentType}}'] === 'Storno-Rechnung', 'Cancellation document type');
-    check($cancelValues['{{PrecedingInvoiceID}}'] === '26 200', 'Cancellation reference in ODT');
+    check($cancelValues['{{PrecedingInvoiceID}}'] === '26 200', 'Separate cancellation reference');
+    check($cancelValues['{{ProductDescription}}'] === 'Entwicklungsleistungen gemäß Musterauftrag', 'Description without reference prefix');
     $cancelOdt = $renderer->render(file_get_contents(__DIR__ . '/../config/Storno.odt'), $cancelValues);
     check($renderer->placeholders($cancelOdt) === [], 'All cancellation ODT placeholders replaced');
 

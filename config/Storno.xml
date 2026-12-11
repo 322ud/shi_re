@@ -6,7 +6,7 @@
     </ram:GuidelineSpecifiedDocumentContextParameter>
   </rsm:ExchangedDocumentContext>
   <rsm:ExchangedDocument>
-    <ram:ID>ST-26-000</ram:ID>
+    <ram:ID>26 000</ram:ID>
     <ram:TypeCode>384</ram:TypeCode>
     <ram:IssueDateTime>
       <udt:DateTimeString format="102">20261117</udt:DateTimeString>
@@ -22,7 +22,8 @@
         <ram:LineID>1</ram:LineID>
       </ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct>
-        <ram:Name>Vollständige Stornierung</ram:Name>
+        <ram:Name>Stornierung</ram:Name>
+        <ram:Description>Entwicklungsleistungen gemäß Musterauftrag</ram:Description>
       </ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement>
         <ram:NetPriceProductTradePrice>

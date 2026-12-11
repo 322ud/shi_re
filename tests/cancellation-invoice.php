@@ -16,7 +16,7 @@ foreach ([
     '/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:TypeCode' => '384',
     '/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:IssueDateTime/udt:DateTimeString' => '20261117',
     '//ram:InvoiceReferencedDocument/ram:IssuerAssignedID' => '26 201',
-    '//ram:SpecifiedTradeProduct/ram:Description' => 'Vollständige Stornierung zu 26 201',
+    '//ram:SpecifiedTradeProduct/ram:Description' => $data['items'][0]['description'],
     '//ram:BilledQuantity' => '-1',
     '//ram:IncludedNote[ram:SubjectCode="ABN"]/ram:Content' => 'ämö',
     '//ram:BuyerTradeParty/ram:Name' => $data['buyer']['name'],
@@ -32,3 +32,21 @@ try { $cancellation->build($stornoTemplate, $result->saveXML(), '26 203', $date)
 catch (InvalidArgumentException) { $failed = true; }
 check($failed, 'Reject cancellation of cancellation');
 echo "Cancellation tests passed: reference, new number/date, description, recipient, exact negative amounts and unchanged archive.\n";
+
+$edited = $cancellation->build($stornoTemplate, $sourceXml, '26 202', $date, '', ['description' => 'Teilbetrag & Korrektur', 'basisTotal' => '-12,50']);
+$editedXp = OdtInvoiceRenderer::xpath($edited);
+foreach (['Description' => 'Teilbetrag & Korrektur', 'TaxBasisTotalAmount' => '-12.50', 'TaxTotalAmount' => '-2.38', 'GrandTotalAmount' => '-14.88', 'DuePayableAmount' => '-14.88'] as $tag => $expected) {
+    check($editedXp->evaluate('string(//ram:' . $tag . ')') === $expected, 'Edited cancellation: ' . $tag);
+}
+foreach (['12.50', '0', '-0.00', '-1.234', 'abc', null, [], '-1000000000'] as $bad) {
+    try {
+        $cancellation->build($stornoTemplate, $sourceXml, '26 202', $date, '', ['description' => 'Test', 'basisTotal' => $bad]);
+        throw new RuntimeException('Invalid cancellation amount accepted');
+    } catch (InvalidArgumentException) {}
+}
+try {
+    $cancellation->build($stornoTemplate, $sourceXml, '26 202', $date, '', ['description' => ' ', 'basisTotal' => '-1']);
+    throw new RuntimeException('Empty cancellation description accepted');
+} catch (InvalidArgumentException) {}
+check($source->saveXML() === $sourceXml, 'Edited cancellation leaves archive unchanged');
+echo "Editable cancellation tests passed.\n";

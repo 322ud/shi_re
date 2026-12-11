@@ -1,6 +1,6 @@
 # ShiRE
 
-Nextcloud-App zum Erstellen einer [ZUGFeRD](https://www.ferd-net.de/)-Rechnung auf Grundlage von Vorlagen und Eingaben in einer Eingabemaske.
+Nextcloud-App zum Erstellen einer [ZUGFeRD](https://www.ferd-net.de/)-(Storno-)Rechnung auf Grundlage von Vorlagen und Eingaben in einer Eingabemaske.
 
 ## Funktionsweise
 

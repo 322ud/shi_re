@@ -184,7 +184,10 @@ class EN16931Controller extends Controller {
                 if ($filename !== null) {
                     if (!is_string($filename)) throw new \InvalidArgumentException('Archivdateiname fehlt.');
                     $dom = $this->domService->cancellation($filename, $draft['ramID'],
-                        new \DateTimeImmutable('now', new \DateTimeZone('Europe/Berlin')), $this->currentUserName());
+                        new \DateTimeImmutable('now', new \DateTimeZone('Europe/Berlin')), $this->currentUserName(), [
+                            'description' => $invoiceData['items'][0]['description'] ?? null,
+                            'basisTotal' => $invoiceData['basisTotal'] ?? null,
+                        ]);
                 } else {
                     $this->invoiceXmlService->apply(
                         $dom,

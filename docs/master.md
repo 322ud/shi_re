@@ -77,7 +77,7 @@ Die XML-Struktur der mitgelieferten Vorlagen beibehalten und feste Angaben wie A
 | Pflichtstruktur | Rechnungsnummer/-typ, Ausstellungs-, Leistungs- und Fälligkeitsdatum; Käufername, Anschrift und Referenz; Positionsnummer, Produktbeschreibung, Nettopreis, Basismenge, Rechnungsmenge, Positionssteuer und Positionssumme; Währung, Kopfsteuer und Summenfelder der Standardvorlage. Diese Elemente nicht entfernen. |
 | Berechnung | Eine Stundenposition (`HUR`), EUR und positive Umsatzsteuer der Kategorie `S`; Stundensatz mit höchstens zwei wirksamen Nachkommastellen. Nutzer geben Stunden in Zehntelschritten an. Weitere Positionen und Auslagen sind nicht unterstützt. |
 | Zahlen und Daten | XML-Dezimalzahlen mit Punkt, ohne Tausendertrennzeichen; Datumswerte `JJJJMMTT` mit `format="102"`. Länderkennungen zweistellig, etwa `DE`. |
-| Storno | Typ `384`, eine Position, Beschreibung und Verweis `InvoiceReferencedDocument/IssuerAssignedID` auf die Ursprungsrechnung. Die mitgelieferte Storno-Struktur erhalten. Unterstützt wird die vollständige Stornierung archivierter Rechnungen vom Typ `380` mit einer Position und einem Steuersatz. |
+| Storno | Typ `384`, eine Position, Beschreibung und Verweis `InvoiceReferencedDocument/IssuerAssignedID` auf die Ursprungsrechnung. Die mitgelieferte Storno-Struktur erhalten. Beschreibung und negativer Nettobetrag sind editierbar; Steuer und Gesamtbetrag werden neu berechnet. Unterstützt wird die Stornierung auch von Teilbeträgen archivierter Rechnungen vom Typ `380` mit einer Position und einem Steuersatz. |
 
 Für ODT und TSV gelten zusätzlich:
 

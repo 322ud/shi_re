@@ -43,7 +43,6 @@
       <ram:SpecifiedLineTradeAgreement>
         <ram:NetPriceProductTradePrice>
           <ram:ChargeAmount>100.00</ram:ChargeAmount>
-          <ram:BasisQuantity unitCode="HUR">1.0000</ram:BasisQuantity>
         </ram:NetPriceProductTradePrice>
       </ram:SpecifiedLineTradeAgreement>
 
@@ -115,10 +114,8 @@
 
       <ram:SpecifiedTradeSettlementPaymentMeans>
         <ram:TypeCode>58</ram:TypeCode>
-        <ram:Information>SEPA credit transfer</ram:Information>
         <ram:PayeePartyCreditorFinancialAccount>
           <ram:IBANID>DEXX XXXX XXXX XXXX XX</ram:IBANID>
-          <ram:AccountName>Max Mustermann</ram:AccountName>
         </ram:PayeePartyCreditorFinancialAccount>
       </ram:SpecifiedTradeSettlementPaymentMeans>
 
@@ -132,19 +129,13 @@
 
       <ram:SpecifiedTradePaymentTerms>
         <ram:Description>zahlbar sofort ohne Abzug</ram:Description>
-        <ram:DueDateDateTime>
-          <udt:DateTimeString format="102">20260101</udt:DateTimeString>
-        </ram:DueDateDateTime>
       </ram:SpecifiedTradePaymentTerms>
 
       <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
         <ram:LineTotalAmount>100.00</ram:LineTotalAmount>
-        <ram:ChargeTotalAmount>0.00</ram:ChargeTotalAmount>
-        <ram:AllowanceTotalAmount>0.00</ram:AllowanceTotalAmount>
         <ram:TaxBasisTotalAmount>100.00</ram:TaxBasisTotalAmount>
         <ram:TaxTotalAmount currencyID="EUR">19.00</ram:TaxTotalAmount>
         <ram:GrandTotalAmount>119.00</ram:GrandTotalAmount>
-        <ram:TotalPrepaidAmount>0.00</ram:TotalPrepaidAmount>
         <ram:DuePayableAmount>119.00</ram:DuePayableAmount>
       </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
     </ram:ApplicableHeaderTradeSettlement>
