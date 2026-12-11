@@ -625,3 +625,19 @@ button:hover {
 }
 
 .myx-actions .myx-setup-button { color: #b00020; margin-left: 32px; }
+
+.myx-row .myx-cancellation-net {
+    grid-column: 3 / 4;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.myx-cancellation-net input {
+    font-weight: inherit;
+    font-variant-numeric: inherit;
+    text-align: right;
+}
+
+.myx-row .myx-cancellation-net .myx-currency-symbol {
+    display: inline;
+}

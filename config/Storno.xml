@@ -23,7 +23,7 @@
       </ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct>
         <ram:Name>Stornierung</ram:Name>
-        <ram:Description>Entwicklungsleistungen gemäß Musterauftrag</ram:Description>
+        <ram:Description>alter Rechnungstext</ram:Description>
       </ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement>
         <ram:NetPriceProductTradePrice>

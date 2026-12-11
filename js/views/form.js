@@ -531,6 +531,11 @@
         row.appendChild(description);
         if (NS.state.cancellationFilename) {
             const amount = NS.field('Netto', 'basisTotal', NS.state.invoiceData.basisTotal ?? NS.formatAmount(item.quantity * item.unitPrice));
+            amount.classList.add('myx-cancellation-net');
+            const box = NS.make('div', {class: 'myx-currency-input-wrap'});
+            box.appendChild(amount.querySelector('input'));
+            box.appendChild(NS.make('span', {class: 'myx-currency-symbol'}, '€'));
+            amount.appendChild(box);
             amount.querySelector('input').setAttribute('inputmode', 'decimal');
             amount.querySelector('input').setAttribute('aria-label', 'Nettobetrag');
             row.appendChild(amount);
