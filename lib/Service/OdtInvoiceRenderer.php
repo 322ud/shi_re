@@ -152,6 +152,13 @@ class OdtInvoiceRenderer {
                     foreach (array_reverse($matches[0]) as [$key, $offset]) {
                         if (!array_key_exists($key, $values)) throw new \InvalidArgumentException("Mapping fehlt: $key");
                         $end = $offset + strlen($key);
+                        $replacement = $values[$key];
+                        // Only the PDF's visible recipient address omits the domestic country.
+                        // Include the template's separator, even across styled text nodes.
+                        if ($key === '{{BuyerCountry}}' && strtoupper(trim($replacement)) === 'DE') {
+                            $replacement = '';
+                            if ($offset > 0 && $text[$offset - 1] === '/') $offset--;
+                        }
                         $position = 0;
                         $inserted = false;
                         foreach ($nodes as $node) {
@@ -160,7 +167,7 @@ class OdtInvoiceRenderer {
                             if ($next > $offset && $position < $end) {
                                 $prefix = substr($node->data, 0, max(0, $offset - $position));
                                 $suffix = $end < $next ? substr($node->data, $end - $position) : '';
-                                $node->data = $prefix . ($inserted ? '' : $values[$key]) . $suffix;
+                                $node->data = $prefix . ($inserted ? '' : $replacement) . $suffix;
                                 $inserted = true;
                             }
                             $position = $next;

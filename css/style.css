@@ -8,7 +8,12 @@
 
 #myx-root {
 width: 100%;
-min-height: calc(100vh - 50px);
+/* Account for Nextcloud's header and the content area's outer spacing. */
+height: calc(100vh - var(--header-height, 50px) - 16px);
+height: calc(100dvh - var(--header-height, 50px) - 16px);
+min-height: 0;
+overflow: hidden;
+box-sizing: border-box;
 
 display: flex;
 flex-direction: column;
@@ -18,6 +23,7 @@ background: var(--color-main-background);
 
 #myx-input {
 flex: 4;
+min-height: 0;
 position: relative;
 
 width: 100%;
@@ -33,6 +39,7 @@ box-sizing: border-box;
 
 #myx-output {
 flex: 1;
+min-height: 0;
 
 width: 100%;
 max-width: 100%;

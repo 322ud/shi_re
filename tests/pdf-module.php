@@ -100,6 +100,28 @@ namespace {
     $rendered = $renderer->render($bundle['odt'], $values);
     check($renderer->placeholders($rendered) === [], 'All split placeholders in content/styles replaced');
     check(hash('sha256', $bundle['odt']) === $original, 'Source ODT preserved');
+    // Both real templates split the address and its separator across styled nodes.
+    foreach (['XRechnung', 'Storno'] as $template) {
+        foreach (['DE', 'de', 'AT'] as $country) {
+            $addressValues = $template === 'Storno' ? $cancelValues : $values;
+            $addressValues['{{BuyerCity}}'] = 'EmpfaengerTeststadt';
+            $addressValues['{{BuyerCountry}}'] = $country;
+            $addressOdt = $renderer->render(file_get_contents(__DIR__ . '/../config/' . $template . '.odt'), $addressValues);
+            $addressDir = $workspace->create();
+            try {
+                file_put_contents($addressDir . '/address.odt', $addressOdt);
+                $addressZip = new ZipArchive();
+                $addressZip->open($addressDir . '/address.odt');
+                $addressText = OdtInvoiceRenderer::xml($addressZip->getFromName('content.xml'))->textContent;
+                $addressZip->close();
+                check(str_contains($addressText, 'EmpfaengerTeststadt'), "$template recipient preserved");
+                check($country === 'AT'
+                    ? str_contains($addressText, 'EmpfaengerTeststadt/AT')
+                    : !str_contains($addressText, 'EmpfaengerTeststadt/'), "$template PDF country suffix: $country");
+                check($addressValues['{{BuyerCountry}}'] === $country, 'Source country preserved');
+            } finally { $workspace->remove($addressDir); }
+        }
+    }
     $dir = $workspace->create();
     try {
         file_put_contents($dir . '/test.odt', $rendered);
