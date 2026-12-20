@@ -1,6 +1,15 @@
 <?php /** @var array $_ */ require __DIR__ . '/option-help.php'; ?>
 <div id="shire-system-admin" class="section">
     <h2>ShiRE – Administration</h2>
+    <h3>Installierte Version</h3>
+    <p><strong>ShiRE <?php p($_['buildInfo']['version']); ?></strong><br>
+    <?php if ($_['buildInfo']['commit'] !== null): ?>
+        Quellstand: <code title="<?php p($_['buildInfo']['commit']); ?>"><?php p(substr($_['buildInfo']['commit'], 0, 12)); ?></code>
+        · Quellstand vom <?php p($_['buildInfo']['commitDate']); ?>
+        <?php if ($_['buildInfo']['modified']): ?><br>Mit lokalen Änderungen<?php endif; ?>
+    <?php else: ?>
+        Quellstand nicht verfügbar
+    <?php endif; ?></p>
     <p>Rechnungserzeugung, Vorlagen, Mailversand und Archiv werden von Mitgliedern der Gruppe „ShiRE Master“ unter „ShiRE einrichten“ verwaltet.</p>
     <h3>Nutzeroberfläche</h3>
     <?php foreach (['hide_navigation' => ['INValidator ausblenden', $_['status']['hide_navigation']],

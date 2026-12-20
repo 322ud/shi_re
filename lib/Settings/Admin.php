@@ -22,6 +22,7 @@ class Admin implements ISettings {
         Util::addStyle('shi_re', 'admin');
         Util::addStyle('shi_re', 'readme');
         return new TemplateResponse('shi_re', 'admin', [
+            'buildInfo' => (new \OCA\ShiRE\Service\BuildInfoService())->info(),
             'readmeUrl' => $this->urls->linkToRoute('shi_re.page.readme'),
             'status' => $this->dependency->settings(),
             'allowDraftDeletion' => $this->config->getAppValue('shi_re', 'allow_draft_deletion', 'no') === 'yes',

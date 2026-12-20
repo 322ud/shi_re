@@ -6,6 +6,8 @@ Jeder Master verwaltet seine Rechnungskonfiguration und sein Archiv. **Administr
 
 ## Rollen und Ablage
 
+Unter **Administration → ShiRE → Installierte Version** stehen die App-Version sowie, sofern beim Build mitgeliefert, die kurze Commit-ID und das Commit-Datum in UTC. Die vollständige Commit-ID erscheint als Tooltip. „Mit lokalen Änderungen“ kennzeichnet einen beim Build nicht sauberen Git-Stand. Ohne Build-Angaben erscheint „Quellstand nicht verfügbar“. Das Commit-Datum ist kein Installationsdatum; spätere Änderungen an Serverdateien werden dadurch nicht erkannt.
+
 Die Installation legt die Nextcloud-Gruppe **ShiRE Master** an. Die Administration ordnet die gewünschten Master dieser Gruppe zu. Ein Master kann sichtbare lokale Nextcloud-Nutzer auf seiner Einrichtungsseite zuordnen. Jeder Nutzer wird höchstens einem Master zugeordnet; Master können nicht als Nutzer einem anderen Master zugeordnet werden. Die Suche berücksichtigt Nextclouds Sichtbarkeitsregeln einschließlich der Autocomplete-Filter.
 
 Die Dateien liegen außerhalb persönlicher Dateien unter `appdata_<Instanz-ID>/shi_re_<Master-ID>/`. Eigentümer ist der PHP-/Webserver-Benutzer, üblicherweise `www-data`. Zeichen der Benutzer-ID, die für Dateipfade problematisch sein können, werden URL-kodiert. Nextcloud/Dateien bindet die Unterverzeichnisse unter dem sichtbaren Ordner **ShiRE** ein:

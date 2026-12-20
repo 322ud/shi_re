@@ -15,7 +15,7 @@ if [[ "$mode" != --signed && "$mode" != --unsigned ]]; then
     echo 'Usage: bash tools/build-release.sh --signed|--unsigned [output-directory]' >&2
     exit 1
 fi
-for dependency in php npm tar gzip git realpath sha256sum; do
+for dependency in php npm tar gzip git realpath sha256sum python3; do
     command -v "$dependency" >/dev/null || { echo "Required tool missing: $dependency" >&2; exit 1; }
 done
 version="$(php -r '$x = simplexml_load_file($argv[1]); if ((string)$x->id !== "shi_re") exit(1); echo $x->version;' "$project_root/appinfo/info.xml")"
@@ -48,7 +48,7 @@ mkdir -p "$package_root" "$staging_directory/frontend-build" "$staging_directory
 # No checkout credentials, node_modules, tests, deploy scripts or unrelated tools.
 while IFS= read -r -d '' entry; do
     case "$entry" in
-        appinfo/signature.json) continue ;;
+        appinfo/signature.json|appinfo/build.json) continue ;;
         appinfo/*|docs/*.md|config/*|css/*|img/*|js/*|lib/*|templates/*|tools/pdf-metadata/*|tools/build-pdf-metadata.sh|README.md|LICENSE|COPYING|LICENSES/*|THIRD_PARTY_NOTICES.md|CHANGELOG.md) ;;
         *) continue ;;
     esac
@@ -81,6 +81,7 @@ for notice in "$staging_directory/frontend-build/js/"*.LEGAL.txt "$staging_direc
     fi
 done
 find "$package_root" -type d -exec chmod 0755 {} +
+python3 "$project_root/scripts/build-info.py" "$package_root/appinfo/build.json"
 find "$package_root" -type f -exec chmod 0644 {} +
 if [[ "$mode" == --signed ]]; then
     php "$nextcloud_occ" integrity:sign-app --privateKey="$signing_key" --certificate="$signing_certificate" --path="$package_root" >&2

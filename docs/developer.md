@@ -145,6 +145,10 @@ App-Seite neu laden. Gespeicherte Einstellungen bleiben erhalten.
 
 ## Release-Paket und Signierung
 
+Die Administration zeigt die Version aus `appinfo/info.xml` sowie Commit-ID, Commit-Datum (UTC) und gegebenenfalls „Mit lokalen Änderungen“. `scripts/build-info.py` schreibt diese Git-Angaben in `appinfo/build.json`; der Release-Builder erzeugt die Datei im Paket vor der Signierung. Das lokale `deploy.sh` erzeugt sie vor dem Upload und überträgt sie mit der App. Die Datei wird nicht eingecheckt. Ohne gültige Build-Datei erscheint „Quellstand nicht verfügbar“. Das Datum bezeichnet den Commit, nicht die Installation. Nachträgliche Änderungen an installierten Dateien werden durch diese Build-Angaben nicht erkannt.
+
+Der Generator benötigt Python 3 und Git. Er berücksichtigt auch nicht eingecheckte und nicht ignorierte neue Dateien beim Kennzeichnen lokaler Änderungen. Der Release-Builder nimmt weiterhin nur versionierte Laufzeitdateien auf; neue Dateien müssen deshalb vor dem Release in Git aufgenommen sein.
+
 `tools/build-release.sh` baut ausschließlich lokale Artefakte. Es lädt nichts zu GitHub oder zum App Store hoch. Benötigt werden Bash, Git, GNU tar/coreutils, gzip, PHP mit SimpleXML und OpenSSL, OpenSSL CLI sowie Node.js 22/npm. `npm ci` installiert die festgeschriebenen Frontend-Abhängigkeiten in einem temporären Verzeichnis und benötigt Zugriff auf die npm-Registry oder einen vollständigen npm-Cache. Der Quellcheckout bleibt dabei unverändert.
 
 Für ein signiertes Release die Pfade zum von Nextcloud ausgestellten **ShiRE-Zertifikat (CN `shi_re`)**, zum zugehörigen unverschlüsselten RSA-Schlüssel (mindestens 4096 Bit) und zu einer eingerichteten Nextcloud-Installation angeben. Schlüssel außerhalb des Repositorys aufbewahren. Die Signierbefehle müssen unter einem Benutzer laufen, der diese Nextcloud-Installation verwenden darf; eine isolierte Build-Installation ist dafür geeignet.
