@@ -747,6 +747,11 @@ namespace {
         check(count($reflection->getAttributes('OCP\\AppFramework\\Http\\Attribute\\NoCSRFRequired')) === 0, 'Upload requires CSRF');
     }
 
+    // Earlier lifecycle tests clear the shared fake storage, including template files.
+    // Start real-tool integration with a fresh template service and the default bundle.
+    $templates = new InvoiceTemplateService($storage, $config, $apps, $consistency);
+    $templates->setCustomTemplates(false);
+    $dependencies = new PdfDependencyService($config, $runner, $workspace, $templates, $consistency);
     if (in_array('--libreoffice', $argv, true)) {
         $previousSystem = $config->system;
         try {

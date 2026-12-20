@@ -145,6 +145,8 @@ App-Seite neu laden. Gespeicherte Einstellungen bleiben erhalten.
 
 ## Release-Paket und Signierung
 
+Für 0.6.1 wurden am 20. Dezember 2026 sämtliche PHP- und JavaScript-/Browsertests, der Frontend-Build und die Pakettests erfolgreich ausgeführt. Die PDF-Integration wurde mit LibreOffice, MustangCLI 2.26.0 und veraPDF geprüft. Der zuvor abgebrochene LibreOffice-Test verwendete einen zwischengespeicherten Vorlagensatz, dessen Dateien frühere Tests aus dem gemeinsamen simulierten Speicher gelöscht hatten. Der Integrationsteil beginnt nun mit einem eigenen Vorlagendienst und Standardvorlagen; die produktive Versionsprüfung bleibt unverändert.
+
 Die Administration zeigt die Version aus `appinfo/info.xml` sowie Commit-ID, Commit-Datum (UTC) und gegebenenfalls „Mit lokalen Änderungen“. `scripts/build-info.py` schreibt diese Git-Angaben in `appinfo/build.json`; der Release-Builder erzeugt die Datei im Paket vor der Signierung. Das lokale `deploy.sh` erzeugt sie vor dem Upload und überträgt sie mit der App. Die Datei wird nicht eingecheckt. Ohne gültige Build-Datei erscheint „Quellstand nicht verfügbar“. Das Datum bezeichnet den Commit, nicht die Installation. Nachträgliche Änderungen an installierten Dateien werden durch diese Build-Angaben nicht erkannt.
 
 Der Generator benötigt Python 3 und Git. Er berücksichtigt auch nicht eingecheckte und nicht ignorierte neue Dateien beim Kennzeichnen lokaler Änderungen. Der Release-Builder nimmt weiterhin nur versionierte Laufzeitdateien auf; neue Dateien müssen deshalb vor dem Release in Git aufgenommen sein.
@@ -161,7 +163,7 @@ export NEXTCLOUD_OCC=/pfad/nextcloud/occ
 bash tools/build-release.sh --signed
 ```
 
-`shi_re.crt` ist der vorgesehene Ablageort für das noch zu beantragende Zertifikat. Ein erzeugtes Schlüsselpaar allein reicht für den signierten Build nicht aus. `APP_REQUIRE_SIGNING=1` verbietet ausdrücklich auch den Aufruf mit `--unsigned`; andere Werte als `0` und `1` werden abgewiesen.
+`shi_re.crt` muss das von Nextcloud ausgestellte ShiRE-Zertifikat enthalten. Ein erzeugtes Schlüsselpaar allein reicht für den signierten Build nicht aus. `APP_REQUIRE_SIGNING=1` verbietet ausdrücklich auch den Aufruf mit `--unsigned`; andere Werte als `0` und `1` werden abgewiesen.
 
 Das Skript prüft Schlüssel/Zertifikat, App-ID und Gültigkeitszeitraum. Nextcloud erzeugt `appinfo/signature.json` und prüft die App anschließend mit `integrity:check-app`. Erst danach wird das Archiv gebaut, separat mit SHA-512 signiert und diese Archivsignatur überprüft. Fehler brechen den Build ab; es gibt keinen automatischen Rückfall auf ein unsigniertes Paket.
 

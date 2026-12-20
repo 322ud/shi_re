@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
         function p($value) { echo htmlspecialchars((string)$value, ENT_QUOTES); }
         function print_unescaped($value) { echo $value; }
         $_ = ['readmeUrl' => '/nextcloud/index.php/apps/shi_re/readme', 'status' => ['auto_update' => false, 'hide_navigation' => true, 'installed' => '1.0'],
+            'buildInfo' => ['version' => '0.6.1', 'commit' => str_repeat('a', 40), 'commitDate' => '20.12.2026 13:35:00 UTC', 'modified' => true],
             'messageArea' => true, 'allowDraftDeletion' => false,
             'pdfStatus' => ['checks' => array_fill_keys(['libreoffice', 'java', 'mustang', 'verapdf'], ['version' => '1.0'])]];
         require 'templates/admin.php';
@@ -16,6 +17,10 @@ const assert = require('node:assert/strict');
         const page = await browser.newPage(); const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.setContent(html);
+        assert.match(await page.locator('#shire-system-admin').textContent(), /ShiRE 0\.6\.1/);
+        assert.equal(await page.locator('code[title]').getAttribute('title'), 'a'.repeat(40));
+        assert.equal(await page.locator('code[title]').textContent(), 'a'.repeat(12));
+        assert.match(await page.locator('#shire-system-admin').textContent(), /Mit lokalen Änderungen/);
         await page.evaluate(() => {
             window.OC = {generateUrl: path => '/nextcloud/index.php' + path, requestToken: 'token'};
             window.calls = []; window.fail = false;

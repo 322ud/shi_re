@@ -1,6 +1,13 @@
 # Änderungsprotokoll
 
-## 0.6.0 – noch nicht veröffentlicht
+## 0.6.1
+
+- Rechnungsformular auf die verfügbare Fensterhöhe begrenzt und vertikal scrollbar gemacht. Die Aktionsbuttons bleiben auch bei kleinen Fenstern und längeren Rechnungen erreichbar.
+- Bei deutschen Rechnungsempfängern entfällt die Länderkennung „/DE“ in der PDF-Adresse, auch bei Stornorechnungen. Formular und XML-Rechnungsdaten bleiben unverändert.
+- Administration um die Anzeige der installierten Version, Commit-ID und Commit-Datum ergänzt. Lokale Änderungen und fehlende Build-Angaben werden kenntlich gemacht.
+- Release-Pakete und Deployment liefern die Git-Build-Angaben automatisch mit; bei signierten Paketen werden sie vor der Signierung eingefügt.
+
+## 0.6.0
 
 - Vorlagenänderungen in Config werden erst nach ausdrücklicher Prüfung und Aktivierung verwendet; der aktive Satz bleibt separat erhalten. Wiederherstellung fehlerhafter Änderungen, Vorlagenübersicht und persistenter Meldungsbereich in der Master-Einrichtung ergänzt.
 - Temporäre Nextcloud-Protokollierung für Config-Uploads entfernt.
